@@ -196,7 +196,7 @@ function misplay(c,h,pile,total){
 }
 
 /* stats and popups */
-const blank=()=>({w:[0,0,0],l:[0,0,0],hands:0,counted:0,missPeg:0,missShow:0,over:0,plays:0,best:0,lost:0});
+const blank=()=>({w:[0,0,0],l:[0,0,0],hands:0,counted:0,missPeg:0,missShow:0,over:0,plays:0,best:0,lost:0,forfeits:0});
 let ST=blank();try{ST={...ST,...JSON.parse(localStorage.getItem('crib-stats'))};const v=localStorage.getItem('crib-level');if(v)$('level').value=v}catch(e){}
 function save(){try{localStorage.setItem('crib-stats',JSON.stringify(ST))}catch(e){}}
 $('level').onchange=()=>{try{localStorage.setItem('crib-level',$('level').value)}catch(e){}say('The new level starts with your next game.')};
@@ -220,7 +220,7 @@ async function summary(){
 }
 function showStats(){
  const av=(a,b,d=1)=>b?(a/b).toFixed(d):'none yet',w=ST.w.reduce((a,b)=>a+b),l=ST.l.reduce((a,b)=>a+b);
- const r=[['Wins',w],['Losses',l],['Win rate',w+l?Math.round(100*w/(w+l))+'%':'none yet'],...['Easy','Medium','Hard'].map((n,i)=>[n+' wins–losses',ST.w[i]+'–'+ST.l[i]]),['Hands reviewed',ST.hands],['Missed pegging points per hand',av(ST.missPeg,ST.counted)],['Missed hand and crib points per hand',av(ST.missShow,ST.counted)],['Overcounts per hand',av(ST.over,ST.counted)],['Pegging misplays per hand',av(ST.plays,ST.hands)],['Best discard chosen',ST.hands?Math.round(100*ST.best/ST.hands)+'%':'none yet'],['Points given up per discard',av(ST.lost,ST.hands)]];
+ const r=[['Wins',w],['Losses',l],['Forfeited games',ST.forfeits||0],['Win rate',w+l?Math.round(100*w/(w+l))+'%':'none yet'],...['Easy','Medium','Hard'].map((n,i)=>[n+' wins–losses',ST.w[i]+'–'+ST.l[i]]),['Hands reviewed',ST.hands],['Missed pegging points per hand',av(ST.missPeg,ST.counted)],['Missed hand and crib points per hand',av(ST.missShow,ST.counted)],['Overcounts per hand',av(ST.over,ST.counted)],['Pegging misplays per hand',av(ST.plays,ST.hands)],['Best discard chosen',ST.hands?Math.round(100*ST.best/ST.hands)+'%':'none yet'],['Points given up per discard',av(ST.lost,ST.hands)]];
  const reset=button('Reset stats');reset.onclick=()=>{if(reset.textContent=='Reset stats')reset.textContent='Tap again to erase';else{ST=blank();save();$('dlg').close()}};
  popup('<h2>Your stats</h2><table>'+r.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')+'</table>',reset)
 }
@@ -247,7 +247,7 @@ function ask(t){return new Promise(r=>{const b=button(t);b.onclick=()=>{$('act')
 /* points */
 function add(p,n,why){
  if(!n||G.over)return;G.prev[p]=G.score[p];G.score[p]=Math.min(G.target||121,G.score[p]+n);board();log(`${who[p]}: +${n} (${why})`);
- if(G.score[p]>=(G.target||121)){G.over=true;G.winner=p;const l=G.score[1-p];(p?ST.l:ST.w)[G.level]++;save();
+ if(G.score[p]>=(G.target||121)){G.over=true;G.winner=p;clearActiveGame();const l=G.score[1-p];(p?ST.l:ST.w)[G.level]++;save();
  if(p===YOU)awardCareerGame(true,121-l);else awardCareerGame(false,0);
  say(`${p?'The computer wins':'You win'} ${G.target||121}–${l}${l<61?', a double skunk':l<91?', a skunk':''}.`);$('act').replaceChildren()}
 }
@@ -284,7 +284,7 @@ const careerDefault=()=>({
  xp:0, coins:0, level:1, wins:0, losses:0, games:0, hands:0,
  bestStreak:0, streak:0, dailyStamp:'', dailyBonus:0,
  unlocked:['classic'], equipped:'classic', achievements:[], claimed:[],
- totalPoints:0, skunks:0, doubleSkunks:0, perfectDiscards:0
+ totalPoints:0, skunks:0, doubleSkunks:0, perfectDiscards:0, forfeits:0
 });
 let CAREER=careerDefault();
 try{CAREER={...CAREER,...JSON.parse(localStorage.getItem(CAREER_KEY)||'{}')}}catch(e){}
@@ -414,6 +414,26 @@ function awardCareerGame(won,margin){
  const notes=[`+${earnedXP} XP`,`+${earnedCoins} coins`,...bonusNotes,...levels.map(x=>'Level '+x+' reached'),...ach.map(id=>'Achievement: '+ACHIEVEMENTS.find(a=>a[0]===id)[1])];
  say((won?'Game won. ':'Game lost. ')+notes.join(' · '));
 }
+const ACTIVE_GAME_KEY='crib-active-game-v1';
+function markActiveGame(){
+ try{if(!G||G.mode==='practice'){localStorage.removeItem(ACTIVE_GAME_KEY);return}
+ localStorage.setItem(ACTIVE_GAME_KEY,JSON.stringify({level:Number(G.level)||1,mode:G.mode||'classic',started:Date.now()}));}catch(e){}
+}
+function clearActiveGame(){try{localStorage.removeItem(ACTIVE_GAME_KEY)}catch(e){}}
+function applyForfeit(record){
+ if(!record||record.mode==='practice')return;
+ const level=Math.max(0,Math.min(2,Number(record.level)||0));
+ ST.l[level]=(ST.l[level]||0)+1;ST.forfeits=(ST.forfeits||0)+1;save();
+ CAREER.games=(CAREER.games||0)+1;CAREER.losses=(CAREER.losses||0)+1;CAREER.forfeits=(CAREER.forfeits||0)+1;CAREER.streak=0;
+ CAREER.xp=Math.max(0,(CAREER.xp||0)-25);CAREER.coins=Math.max(0,(CAREER.coins||0)-25);
+ if(CAREER.season)CAREER.season.xp=Math.max(0,(CAREER.season.xp||0)-25);
+ saveCareer();renderCareer();
+ say('Game forfeited. Recorded as a loss. −25 XP and −25 coins. Win streak reset.');
+}
+function recoverForfeit(){
+ let record=null;try{record=JSON.parse(localStorage.getItem(ACTIVE_GAME_KEY)||'null')}catch(e){}
+ if(record&&record.mode!=='practice'){clearActiveGame();applyForfeit(record)}else clearActiveGame();
+}
 function careerDailyBonus(){
  const stamp=new Date().toLocaleDateString('en-CA');
  if(CAREER.dailyStamp!==stamp){
@@ -478,7 +498,7 @@ async function round(){
  await summary()
 }
 async function game(){
- gen++;G={level:+$('level').value,score:[0,0],prev:[0,0],dealer:null,over:false};$('log').replaceChildren();['cpu','you','mid'].forEach(i=>row(i,[]));board();
+ gen++;G={level:+$('level').value,score:[0,0],prev:[0,0],dealer:null,over:false};markActiveGame();$('log').replaceChildren();['cpu','you','mid'].forEach(i=>row(i,[]));board();
  say('Cut for deal. Low card deals first, ace is low.');await ask('Cut for deal');
  let a,b;do{const d=deck();a=d[0];b=d[1]}while(a.r==b.r);
  G.dealer=a.r<b.r?YOU:CPU;row('you',[a]);row('cpu',[b]);board();say(`${G.dealer?'The computer':'You'} cut low and deal${G.dealer?'s':''}.`);await ask('Deal');
@@ -486,6 +506,7 @@ async function game(){
 }
 $('new').onclick=game;
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+recoverForfeit();
 game();
 </script>
 <script src="./enhancements.js"></script>
