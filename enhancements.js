@@ -166,13 +166,13 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
  const lanePoints=(x,y,w,h,r,count)=>{
   const seg=[
    [[x+r,y],[x+w-r,y]],
-   [[x+w-r,y],[x+w,y+r],r,-90,0],
+   [[x+w-r,y],[x+w,y+r],r,-90,0,x+w-r,y+r],
    [[x+w,y+r],[x+w,y+h-r]],
-   [[x+w,y+h-r],[x+w-r,y+h],r,0,90],
+   [[x+w,y+h-r],[x+w-r,y+h],r,0,90,x+w-r,y+h-r],
    [[x+w-r,y+h],[x+r,y+h]],
-   [[x+r,y+h],[x,y+h-r],r,90,180],
+   [[x+r,y+h],[x,y+h-r],r,90,180,x+r,y+h-r],
    [[x,y+h-r],[x,y+r]],
-   [[x,y+r],[x+r,y],r,180,270]
+   [[x,y+r],[x+r,y],r,180,270,x+r,y+r]
   ];
   const lengths=seg.map(s=>s[2]===undefined?Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1]):r*Math.PI/2);
   const total=lengths.reduce((a,b)=>a+b,0);
@@ -182,7 +182,7 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
     const s=seg[k],len=lengths[k];
     if(d<=len||k===seg.length-1){
      if(s[2]===undefined){const t=len?d/len:0;return{x:s[0][0]+(s[1][0]-s[0][0])*t,y:s[0][1]+(s[1][1]-s[0][1])*t}}
-     const a=(s[3]+(s[4]-s[3])*(d/len))*Math.PI/180,cx=s[0][0],cy=s[1][1];
+     const a=(s[3]+(s[4]-s[3])*(d/len))*Math.PI/180,cx=s[5],cy=s[6];
      return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)};
     }
     d-=len;
