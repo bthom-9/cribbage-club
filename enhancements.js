@@ -48,9 +48,13 @@ ask=function(t){if(G&&G.mode==='speed')return sleep(100);return _ask(t)};
 function ccDailySeed(){const s=new Date().toISOString().slice(0,10);let n=2166136261;for(const ch of s)n=Math.imul(n^ch.charCodeAt(0),16777619);CC_RNG_STATE=n>>>0||1}
 function ccModeUI(){
  const w=document.createElement('label');w.textContent='Mode ';const s=document.createElement('select');s.id='gameMode';
- [['classic','Classic'],['practice','Practice'],['speed','Speed · 61 points'],['daily','Daily challenge'],['tournament','Tournament · best of 3'],['survival','Survival']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o)});
+ [['classic','Classic'],['practice','Practice'],['speed','Speed · 61 points'],['daily','Daily challenge'],['tournament','Tournament · best of 3'],['survival','Survival'],['pegging','Pegging challenge']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o)});
  $('opponent').parentElement.after(w);w.append(s);
- s.onchange=()=>{CC_MODE=s.value;if(CC_MODE==='tournament')CC_TOUR={wins:0,losses:0};if(CC_MODE==='survival')CC_SURVIVAL=0;say('Mode selected. It applies to the next game.')};
+ const modeHelp=document.createElement('p');modeHelp.className='setting-help';w.after(modeHelp);
+ const modeDescriptions={classic:'Standard two-player cribbage. Play to 121 points using the normal deal, discard, pegging and hand-counting rules.',practice:'Play a normal game without earning career XP, coins or progression rewards. Practise discards, pegging and counting.',speed:'A shorter game to 61 points. The computer pauses less between actions.',daily:'A daily seeded deal. The card sequence is fixed for the calendar day, so players can compare the same deal.',tournament:'A best-of-three series against the computer. First to two game wins takes the series.',survival:'Keep playing consecutive games. Each win extends your streak; a loss ends the run.',pegging:'A standalone mini-game focused only on pegging. Each player gets four cards; play legal cards without exceeding 31 and score pegging combinations. First to 31 pegging points wins, or the higher score wins when cards run out.'};
+ const updateModeHelp=()=>{modeHelp.textContent=modeDescriptions[s.value]||''};
+ s.onchange=()=>{CC_MODE=s.value;if(CC_MODE==='tournament')CC_TOUR={wins:0,losses:0};if(CC_MODE==='survival')CC_SURVIVAL=0;updateModeHelp();say('Mode selected. It applies to the next game.')};
+ updateModeHelp();
  const peg=button('Pegging challenge');peg.onclick=peggingChallenge;$('new').after(peg);
 }
 const _game=game;
@@ -117,3 +121,30 @@ motion.onchange=()=>document.documentElement.classList.toggle('reduce-motion',mo
 const motionStyle=document.createElement('style');motionStyle.textContent=':root.reduce-motion *{transition:none!important;animation:none!important}';document.head.append(motionStyle);
 const _ask2=ask;
 ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _ask2(message)};
+
+/* Settings drawer and explanatory descriptions. */
+(function buildSettingsSidebar(){
+ const style=document.createElement('style');
+ style.textContent="#settingsToggle{margin-left:4px}#settingsShade{position:fixed;inset:0;background:#0009;z-index:1000;opacity:0;visibility:hidden;transition:opacity .2s}#settingsShade.open{opacity:1;visibility:visible}#settingsDrawer{position:fixed;z-index:1001;top:0;right:0;height:100dvh;width:min(88vw,390px);overflow:auto;background:var(--card);color:var(--black);box-shadow:-12px 0 32px #0005;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(105%);transition:transform .22s ease}#settingsDrawer.open{transform:translateX(0)}.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}#settingsDrawer h2{font:800 23px Alegreya,serif;margin:0}#settingsDrawer .btn{margin:0}#settingsControls{display:flex;flex-direction:column;gap:13px}#settingsControls>div:first-child{display:flex;flex-direction:column;gap:12px}#settingsControls label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:8px 0;border-bottom:1px solid #8884;font-weight:700}#settingsControls label select{margin-left:auto;max-width:58%}#settingsControls .setting-help{font-size:14px;line-height:1.35;margin:-8px 0 2px;color:color-mix(in srgb,var(--black) 78%,transparent)}#settingsControls .setting-block{padding:8px 0;border-bottom:1px solid #8884}#settingsControls .setting-block>strong{display:block;margin-bottom:3px}#settingsControls .setting-block p{font-size:14px;line-height:1.35;margin:0;color:color-mix(in srgb,var(--black) 78%,transparent)}@media(prefers-reduced-motion:reduce){#settingsDrawer,#settingsShade{transition:none}}";
+ document.head.append(style);
+ const toggle=button('Settings');toggle.id='settingsToggle';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','settingsDrawer');$('stats').after(toggle);
+ const shade=document.createElement('div');shade.id='settingsShade';
+ const drawer=document.createElement('aside');drawer.id='settingsDrawer';drawer.setAttribute('aria-label','Game settings');
+ const head=document.createElement('div');head.className='settings-head';const title=document.createElement('h2');title.textContent='Game settings';const close=button('Close');close.setAttribute('aria-label','Close settings');head.append(title,close);
+ const controls=document.createElement('div');controls.id='settingsControls';
+ const root=$('opponent').parentElement.parentElement;root.id='settingsOptions';controls.append(root);
+ const addBlock=(heading,description,after)=>{const b=document.createElement('div');b.className='setting-block';const h=document.createElement('strong');h.textContent=heading;const p=document.createElement('p');p.textContent=description;b.append(h,p);if(after)b.append(after);controls.append(b)};
+ addBlock('Manual scoring','Count your own hand and pegging points. The game records missed or overcounted points in your hand review.');
+ addBlock('Muggins','When enabled, points you fail to claim are awarded to the computer. Turn it off to practise counting without that penalty.');
+ const modeBtn=[...document.querySelectorAll('button')].find(x=>x.textContent==='Pegging challenge');
+ if(modeBtn){modeBtn.textContent='Start Pegging Challenge';addBlock('Pegging Challenge','A standalone mini-game focused only on pegging. You and the computer each receive four cards. Take turns playing legal cards without exceeding 31; score fifteens, pairs, runs and thirty-ones. First to 31 pegging points wins, or the higher score wins when the cards run out.',modeBtn)}
+ drawer.append(head,controls);document.body.append(shade,drawer);
+ const open=()=>{shade.classList.add('open');drawer.classList.add('open');toggle.setAttribute('aria-expanded','true');close.focus()};
+ const shut=()=>{shade.classList.remove('open');drawer.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.focus()};
+ toggle.onclick=open;close.onclick=shut;shade.onclick=shut;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))shut()});
+ const level=$('level').parentElement;const levelHelp=document.createElement('p');levelHelp.className='setting-help';levelHelp.textContent='Easy: random discard and pegging choices; the computer sometimes misses points. Medium: stronger choices and fewer missed points. Hard: deeper discard analysis, tactical pegging and accurate scoring. Card odds and the shuffle are identical at every level.';level.after(levelHelp);
+ const opponent=$('opponent').parentElement;const opponentHelp=document.createElement('p');opponentHelp.className='setting-help';opponentHelp.textContent='Choose the computer opponent’s name and presentation. Names are cosmetic and do not change card odds or playing strength.';opponent.after(opponentHelp);
+ const autoText=[...controls.querySelectorAll('label')].find(x=>x.textContent.includes('Auto-continue'));if(autoText){const p=document.createElement('p');p.className='setting-help';p.textContent='Automatically advances through confirmation pauses between game stages.';autoText.after(p)}
+ const motionText=[...controls.querySelectorAll('label')].find(x=>x.textContent.includes('Reduce animations'));if(motionText){const p=document.createElement('p');p.className='setting-help';p.textContent='Disables decorative movement and transitions for a simpler display.';motionText.after(p)}
+ const oldGame=game;game=async function(){if(CC_MODE==='pegging'){peggingChallenge();return}return oldGame()};
+})();
