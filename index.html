@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cribbage Club</title>
+<meta name="theme-color" content="#1f5c4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cribbage Club">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="claude:search" content="A two-player cribbage card game against a computer opponent. Play the crib, pegging and the show to 121 on a felt table with a peg track, with shuffled cards three difficulty levels, a review of each hand with the best discards, saved statistics and an option to count your own points.">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--felt:#1f5c4a;--rail:#d9b47c;--hole:#6b4a24;--ink:#fdf8ea;--card:#fffdf6;--black:#1d2327;--red:#b3262e;--me:#f4d35e;--cpu:#e8f1ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--felt)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--felt:#10342a;--rail:#a98555;--card:#ece7da}}
+:root[data-theme=dark]{color-scheme:dark;--felt:#10342a;--rail:#a98555;--card:#ece7da}
+*{box-sizing:border-box}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.4 "Alegreya Sans",system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:10px 12px 24px}
+h1{font:800 24px Alegreya,serif;margin:0}
+header{display:flex;justify-content:space-between;align-items:center}
+.board{background:var(--rail);color:var(--black);border-radius:28px;padding:8px 14px;margin:8px 0}
+.lane{display:flex;justify-content:space-between;font-weight:700}
+.track{position:relative;height:14px;margin:2px 7px 6px;background:radial-gradient(circle,var(--hole) 2px,transparent 3px) 0 50%/calc(100%/24) 100%}
+.peg{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid var(--black);transition:left .4s}
+.peg.back{opacity:.5}
+.row{display:flex;justify-content:center;gap:4px;min-height:74px;margin:6px 0;flex-wrap:wrap}
+.card{width:50px;height:72px;border-radius:6px;border:0;background:var(--card);color:var(--black);font:800 20px/1.1 Alegreya,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.card.red{color:var(--red)}
+.card.back{background:var(--cardback,repeating-linear-gradient(45deg,#7a2630 0 5px,#96404a 5px 10px));border:2px solid var(--card)}
+.card.sel{transform:translateY(-8px);outline:3px solid var(--me)}
+button.card:disabled{opacity:.5}
+.btn{font:700 16px "Alegreya Sans",sans-serif;background:var(--me);color:var(--black);border:0;border-radius:8px;padding:10px 16px;min-height:44px}
+.btn:disabled{opacity:.4}
+#mid{align-items:center;column-gap:20px}
+.starter{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 8px;border:3px dashed var(--me);border-radius:12px;background:#0004;font-weight:700;color:var(--me)}
+.count{text-align:center;font-weight:700;font-size:18px}
+.num{width:88px;height:88px;border-radius:50%;background:var(--card);color:var(--black);border:5px solid var(--rail);font:800 48px/78px Alegreya,serif}
+.pile{flex-basis:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:4px;min-height:72px}
+#msg{text-align:center;min-height:44px;margin:4px 0;font-size:18px}
+#act{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;min-height:48px}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.pad .btn{font-size:20px;min-height:48px;touch-action:manipulation}
+output{font:800 30px Alegreya,serif;min-width:56px;text-align:center}
+label{display:inline-flex;gap:5px;align-items:center;margin-right:12px}
+small{display:block;text-align:center}
+#log{font-size:14px;max-height:130px;overflow:auto;border-top:1px solid #ffffff44;margin-top:8px;padding-top:6px}
+details{margin-top:10px}
+select{font:inherit;padding:4px;border-radius:6px}
+dialog{width:min(94vw,420px);max-height:85vh;overflow:auto;border:0;border-radius:14px;padding:16px;background:var(--card);color:var(--black)}
+dialog::backdrop{background:#000a}
+dialog h2{font:800 20px Alegreya,serif;margin:0 0 8px}
+dialog h3{font-size:16px;margin:14px 0 4px}
+table{width:100%;border-collapse:collapse}td,th{padding:4px 2px;text-align:left;border-bottom:1px solid #8884}
+tr.mine{background:#f4d35e;color:#1d2327}
+dialog .btn{margin:12px 8px 0 0;border:1px solid #6b4a24}
+
+/* Career progression */
+.career-strip{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#123e32;border:1px solid #ffffff33;border-radius:12px;padding:8px 10px;margin:8px 0;font-weight:700}
+.xpbar{height:8px;background:#ffffff33;border-radius:9px;overflow:hidden;margin-top:5px}
+.xpbar i{display:block;height:100%;background:var(--me);width:0}
+.reward-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.reward{background:#e9e1ce;color:#1d2327;border-radius:10px;padding:9px;font-size:14px}
+.reward b{display:block;font-size:15px}
+.reward button{margin-top:6px}
+.locked{opacity:.55}
+.reward small{text-align:left}
+.career-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.career-section{border-top:1px solid #8885;padding-top:4px}
+.trophy{display:flex;justify-content:space-between;gap:8px;padding:6px;border-bottom:1px solid #8884}
+
+
+</style>
+</head>
+<body>
+<main>
+<header><h1>Cribbage Club</h1><span><button class="btn" id="career">Career</button> <button class="btn" id="stats">Stats</button> <button class="btn" id="new">New game</button></span></header>
+<div><label><input type="checkbox" id="manual"> I count my points</label><label><input type="checkbox" id="muggins"> Muggins</label><label>Opponent <select id="opponent"><option value="computer">Computer</option><option value="oldtom">Old Tom</option><option value="theprofessor">The Professor</option><option value="maverick">Maverick</option><option value="thedealer">The Dealer</option></select></label><label>Level <select id="level"><option value="0">Easy</option><option value="1" selected>Medium</option><option value="2">Hard</option></select></label></div>
+<div class="career-strip" id="careerStrip">
+ <div><div id="careerRank">Rookie · Level 1</div><div class="xpbar"><i id="xpFill"></i></div></div>
+ <div style="text-align:right"><div id="careerXP">0 / 100 XP</div><div id="careerCoins">0 coins</div></div>
+</div>
+<div class="board" id="board"></div>
+<div class="row" id="cpu"></div>
+<div class="row" id="mid"></div>
+<div id="msg" role="status"></div>
+<div id="act"></div>
+<div class="row" id="you"></div>
+<div id="log"></div>
+<details><summary>Rules and settings help</summary>
+<p>Game is to 121 and ends the moment someone gets there. Discard two cards each to the dealer's crib. Non-dealer cuts and leads. A jack cut gives the dealer 2 (his heels).</p>
+<p>Pegging: 15 and 31 score 2, pair 2, three of a kind 6, four 12, runs 1 per card, go or last card 1. A go and 31 are never both scored.</p>
+<p>Hands: non-dealer, dealer, then crib. Fifteens 2, pairs 2, runs 1 per card, flush 4 or 5 (crib needs all 5), jack matching the cut suit 1 (nobs).</p>
+<p>With Muggins on, points you miss go to the computer. With it off, you can try again or have it shown.</p>
+</details>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+const $=id=>document.getElementById(id),R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],S=['♠','♥','♦','♣'];
+const val=c=>Math.min(c.r,10),name=c=>R[c.r-1]+S[c.s],YOU=0,CPU=1,who=['You','Computer'];
+let G,gen=0;
+function rand(n){const a=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
+function deck(){const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});for(let i=51;i>0;i--){const j=rand(i+1);[d[i],d[j]]=[d[j],d[i]]}return d}
+
+/* scoring */
+function scoreHand(h,cut,crib){
+ const all=cut?[...h,cut]:h,parts=[];let t=0;const add=(p,w)=>{if(p){t+=p;parts.push(w+' '+p)}};
+ let f=0;for(let m=1;m<1<<all.length;m++){let s=0;all.forEach((c,i)=>{if(m>>i&1)s+=val(c)});if(s==15)f+=2}
+ add(f,'fifteens');
+ const n=Array(15).fill(0);all.forEach(c=>n[c.r]++);
+ add(n.reduce((a,k)=>a+k*(k-1),0),'pairs');
+ let len=0,mult=1,runs=0;for(let r=1;r<15;r++){if(n[r]){len++;mult*=n[r]}else{if(len>=3)runs+=len*mult;len=0;mult=1}}
+ add(runs,'runs');
+ if(h.length==4&&h.every(c=>c.s==h[0].s)){const five=cut&&cut.s==h[0].s;if(five)add(5,'flush');else if(!crib)add(4,'flush')}
+ if(cut&&h.some(c=>c.r==11&&c.s==cut.s))add(1,'nobs');
+ return{t,why:parts.join(', ')||'nothing'}
+}
+function scorePeg(p){
+ let t=0;const w=[],add=(n,x)=>{t+=n;w.push(x+' '+n)},sum=p.reduce((a,c)=>a+val(c),0),L=p.length;
+ if(sum==15)add(2,'fifteen');if(sum==31)add(2,'thirty-one');
+ let k=1;while(k<L&&p[L-1-k].r==p[L-1].r)k++;if(k>1)add(k*(k-1),'pairs');
+ for(let n=L;n>=3;n--){const r=p.slice(-n).map(c=>c.r).sort((a,b)=>a-b);if(r.every((x,i)=>!i||x==r[i-1]+1)){add(n,'run');break}}
+ return{t,why:w.join(', ')}
+}
+
+/* discard analysis and computer: uses only that player's own cards and the table */
+function analyze(h,myCrib,n){
+ const rest=deck().filter(c=>!h.some(x=>x.r==c.r&&x.s==c.s)),smp=[];
+ for(let k=0;k<n;k++){const a=rand(46);let b,c;do b=rand(46);while(b==a);do c=rand(46);while(c==a||c==b);smp.push([rest[a],rest[b],rest[c]])}
+ const out=[];
+ for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){
+  const keep=h.filter((_,k)=>k!=i&&k!=j),th=[h[i],h[j]];
+  const hand=rest.reduce((t,c)=>t+scoreHand(keep,c).t,0)/46;
+  const crib=n?smp.reduce((t,[a,b,c])=>t+scoreHand([...th,a,b],c,true).t,0)/n:0;
+  out.push({ix:[i,j],th,hand,crib,v:hand+(myCrib?crib:-crib)})
+ }
+ return out.sort((a,b)=>b.v-a.v)
+}
+function cpuDiscard(h,myCrib){
+ if(G.level==0){const a=rand(6);return[a,(a+1+rand(5))%6]}
+ return analyze(h,myCrib,G.level==2?4000:0)[0].ix
+}
+function cpuPeg(h,pile,total){
+ const legal=h.filter(c=>total+val(c)<=31);
+ if(G.level==0)return legal[rand(legal.length)];
+ const v=c=>{const s=total+val(c);return scorePeg([...pile,c]).t*10-(G.level==2&&(s==5||s==21)?6:0)-(G.level==2&&!total&&val(c)==5?5:0)+val(c)/5+rand(10)/20};
+ return legal.map(c=>[v(c),c]).sort((a,b)=>b[0]-a[0])[0][1]
+}
+function misplay(c,h,pile,total){
+ const legal=h.filter(x=>total+val(x)<=31),pts=x=>scorePeg([...pile,x]).t,risky=x=>[5,21].includes(total+val(x));
+ const best=legal.reduce((a,b)=>pts(b)>pts(a)?b:a);
+ if(pts(best)>pts(c))return`Played ${name(c)}; ${name(best)} would have scored ${pts(best)}.`;
+ const safe=legal.find(x=>!risky(x)&&pts(x)>=pts(c));
+ if(!pts(c)&&risky(c)&&safe)return`Played ${name(c)} and left the count at ${total+val(c)}; ${name(safe)} was safer.`
+}
+
+/* stats and popups */
+const blank=()=>({w:[0,0,0],l:[0,0,0],hands:0,counted:0,missPeg:0,missShow:0,over:0,plays:0,best:0,lost:0});
+let ST=blank();try{ST={...ST,...JSON.parse(localStorage.getItem('crib-stats'))};const v=localStorage.getItem('crib-level');if(v)$('level').value=v}catch(e){}
+function save(){try{localStorage.setItem('crib-stats',JSON.stringify(ST))}catch(e){}}
+$('level').onchange=()=>{try{localStorage.setItem('crib-level',$('level').value)}catch(e){}say('The new level starts with your next game.')};
+function popup(html,extra){return new Promise(done=>{const d=$('dlg');d.innerHTML=html;const b=button('Continue');b.onclick=()=>d.close();d.append(b);if(extra)d.append(extra);d.onclose=()=>done();d.showModal()})}
+async function summary(){
+ const h=G.h;if(!h||h.done)return;h.done=true;
+ const i=h.opts.indexOf(h.chose),gap=h.opts[0].v-h.chose.v,good=gap<.1;
+ ST.hands++;ST.plays+=h.plays.length;ST.best+=good;ST.lost+=good?0:gap;
+ CAREER.hands++;if(good)CAREER.perfectDiscards++;CAREER.totalPoints+=h.opts[0].hand;
+ checkAchievements();saveCareer();renderCareer();
+ if(h.manual){ST.counted++;ST.missPeg+=h.peg;ST.missShow+=h.show;ST.over+=h.over}save();
+ const list=a=>a.length?'<ul><li>'+a.join('</li><li>')+'</li></ul>':'<p>None.</p>';
+ const tr=(o,k)=>`<tr class="${o===h.chose?'mine':''}"><td>${k+1}. ${o.th.map(name).join(' ')}</td><td>${o.hand.toFixed(1)}</td><td>${o.crib.toFixed(1)}</td><td>${o.v.toFixed(1)}</td></tr>`;
+ let rows=h.opts.slice(0,5).map(tr).join('');if(i>4)rows+=tr(h.chose,i);
+ await popup(`<h2>Hand review</h2>
+ <p><b>${good?'You made the best discard.':`Your discard ranked ${i+1} of 15, about ${gap.toFixed(1)} points behind the best.`}</b></p>
+ <table><tr><th>Discard</th><th>Hand</th><th>Crib</th><th>Net</th></tr>${rows}</table>
+ <small>Average points. Net ${h.mine?'adds':'subtracts'} the crib because it was ${h.mine?'yours':'the computer’s'}. Crib figures are estimates. Your choice is highlighted.</small>
+ <h3>Counting</h3>${h.manual?`<p>Missed in pegging: ${h.peg}. Missed in hand and crib: ${h.show}. Overcounts: ${h.over}.</p>${list(h.notes)}`:'<p>Turn on “I count my points” to track missed points.</p>'}
+ <h3>Pegging misplays</h3>${list(h.plays)}`)
+}
+function showStats(){
+ const av=(a,b,d=1)=>b?(a/b).toFixed(d):'none yet',w=ST.w.reduce((a,b)=>a+b),l=ST.l.reduce((a,b)=>a+b);
+ const r=[['Wins',w],['Losses',l],['Win rate',w+l?Math.round(100*w/(w+l))+'%':'none yet'],...['Easy','Medium','Hard'].map((n,i)=>[n+' wins–losses',ST.w[i]+'–'+ST.l[i]]),['Hands reviewed',ST.hands],['Missed pegging points per hand',av(ST.missPeg,ST.counted)],['Missed hand and crib points per hand',av(ST.missShow,ST.counted)],['Overcounts per hand',av(ST.over,ST.counted)],['Pegging misplays per hand',av(ST.plays,ST.hands)],['Best discard chosen',ST.hands?Math.round(100*ST.best/ST.hands)+'%':'none yet'],['Points given up per discard',av(ST.lost,ST.hands)]];
+ const reset=button('Reset stats');reset.onclick=()=>{if(reset.textContent=='Reset stats')reset.textContent='Tap again to erase';else{ST=blank();save();$('dlg').close()}};
+ popup('<h2>Your stats</h2><table>'+r.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')+'</table>',reset)
+}
+$('stats').onclick=showStats;
+
+/* display */
+const esc=()=>{};
+function cardEl(c,click){const e=document.createElement(click?'button':'div');e.className='card'+(!c?' back':c.s==1||c.s==2?' red':'');if(c){e.innerHTML=R[c.r-1]+'<span>'+S[c.s]+'</span>';e.setAttribute('aria-label',name(c))}if(click)e.onclick=click;return e}
+function row(id,cards){$(id).replaceChildren(...cards.map(c=>cardEl(c)))}
+function box(cls,...kids){const d=document.createElement('div');d.className=cls;d.append(...kids);return d}
+function table(cut,pile,total){
+ const kids=[box('starter',cardEl(cut),'Starter card')];
+ if(pile)kids.push(box('count',box('num',String(total)),'Count'),box('pile',...pile.map(c=>cardEl(c))));
+ $('mid').replaceChildren(...kids)
+}
+function say(t){$('msg').textContent=t}
+function log(t){const d=document.createElement('div');d.textContent=t;$('log').prepend(d)}
+function board(){$('board').innerHTML=[0,1].map(p=>{const col=p?'var(--cpu)':'var(--me)',peg=(n,c)=>`<i class="peg ${c}" style="background:${col};left:${n/1.21}%"></i>`;
+ return `<div class="lane"><span>${who[p]}${G.dealer===p?' (dealer)':''}</span><span>${G.score[p]} / 121</span></div><div class="track">${peg(G.prev[p],'back')}${peg(G.score[p],'')}</div>`}).join('')}
+const sleep=ms=>{const g=gen;return new Promise(r=>setTimeout(()=>g==gen&&r(),ms))};
+function button(t){const b=document.createElement('button');b.className='btn';b.textContent=t;return b}
+function ask(t){return new Promise(r=>{const b=button(t);b.onclick=()=>{$('act').replaceChildren();r()};$('act').replaceChildren(b)})}
+
+/* points */
+function add(p,n,why){
+ if(!n||G.over)return;G.prev[p]=G.score[p];G.score[p]=Math.min(121,G.score[p]+n);board();log(`${who[p]}: +${n} (${why})`);
+ if(G.score[p]>=121){G.over=true;const l=G.score[1-p];(p?ST.l:ST.w)[G.level]++;save();
+ if(p===YOU)awardCareerGame(true,121-l);else awardCareerGame(false,0);
+ say(`${p?'The computer wins':'You win'} ${121}–${l}${l<61?', a double skunk':l<91?', a skunk':''}.`);$('act').replaceChildren()}
+}
+async function halt(){if(G.over){await summary();await new Promise(()=>{})}}
+async function claim(n,why,label,key='peg'){
+ if($('manual').checked){
+  G.h.manual=true;let first=true;
+  await new Promise(done=>{
+   say(label+' Tap to add up your points.');
+   const i=document.createElement('output');i.value=0;i.setAttribute('aria-label','Your points');
+   const pad=document.createElement('div');pad.className='pad';
+   const set=v=>{i.value=Math.min(v,29)};
+   [1,2,3,4,5,6,8,12].forEach(k=>{const b=button('+'+k);b.onclick=()=>set(Number(i.value)+k);pad.append(b)});
+   const clear=button('Clear');clear.onclick=()=>set(0);
+   const ok=button('Peg points'),show=button('Show me');show.hidden=true;
+   const finish=(mine,theirs)=>{$('act').replaceChildren();add(YOU,mine,'your count');if(theirs)add(CPU,theirs,'muggins: '+why);done()};
+   ok.onclick=()=>{const x=Number(i.value);
+    if(!Number.isInteger(x)||x<0)return say('Tap the buttons to add your points.');
+    if(first){first=false;if(x<n){G.h[key]+=n-x;G.h.notes.push(`${label.split('.')[0]}: missed ${n-x} (${why})`)}if(x>n)G.h.over++}
+    if(x==n)return finish(n,0);
+    if(x<n&&$('muggins').checked)return finish(x,n-x);
+    say(x>n?'That’s too many. Count again.':'There’s more there. Count again.');show.hidden=false};
+   show.onclick=()=>{say(`It’s ${n}: ${why||'no score'}.`);set(n);show.hidden=true};
+   $('act').replaceChildren(pad,i,clear,ok,show)
+  })
+ }else add(YOU,n,why);
+ await halt()
+}
+
+
+/* Long-term career, achievements and cosmetic rewards */
+const CAREER_KEY='crib-career-v1';
+const careerDefault=()=>({
+ xp:0, coins:0, level:1, wins:0, losses:0, games:0, hands:0,
+ bestStreak:0, streak:0, dailyStamp:'', dailyBonus:0,
+ unlocked:['classic'], equipped:'classic', achievements:[], claimed:[],
+ totalPoints:0, skunks:0, doubleSkunks:0, perfectDiscards:0
+});
+let CAREER=careerDefault();
+try{CAREER={...CAREER,...JSON.parse(localStorage.getItem(CAREER_KEY)||'{}')}}catch(e){}
+CAREER.daily ||= {stamp:'',done:false,progress:0}; CAREER.weekly ||= {stamp:'',wins:0,done:false}; CAREER.season ||= {stamp:'',xp:0}; CAREER.cardbacks ||= ['red']; CAREER.cardback ||= 'red'; CAREER.opponents ||= ['computer']; CAREER.opponent ||= 'computer'; CAREER.prestige ||= 0; CAREER.milestones ||= []; CAREER.seasonClaims ||= [];
+
+const CAREER_REWARDS=[
+ {id:'classic',name:'Classic Felt',desc:'The original green table.',cost:0,level:1,color:'#1f5c4a',rail:'#d9b47c'},
+ {id:'midnight',name:'Midnight Table',desc:'Deep navy felt and silver rail.',cost:80,level:2,color:'#17263d',rail:'#9baec8'},
+ {id:'mahogany',name:'Mahogany Club',desc:'Warm burgundy felt and brass rail.',cost:140,level:3,color:'#542d36',rail:'#c49a58'},
+ {id:'evergreen',name:'Evergreen',desc:'A darker tournament-green table.',cost:220,level:5,color:'#123d2b',rail:'#b6a17a'},
+ {id:'royal',name:'Royal Blue',desc:'Blue felt with a gold rail.',cost:350,level:8,color:'#203b70',rail:'#d6b65c'},
+ {id:'obsidian',name:'Obsidian',desc:'A near-black premium table.',cost:500,level:12,color:'#202328',rail:'#8e929b'}
+];
+const CARD_BACKS=[{id:'red',name:'Club Red',cost:0,css:'repeating-linear-gradient(45deg,#7a2630 0 5px,#96404a 5px 10px)'},{id:'blue',name:'Blue Diamond',cost:100,css:'repeating-linear-gradient(45deg,#183d70 0 5px,#315c91 5px 10px)'},{id:'gold',name:'Gold Standard',cost:220,css:'repeating-linear-gradient(45deg,#8b6825 0 5px,#c39b43 5px 10px)'},{id:'midnight',name:'Midnight',cost:400,css:'repeating-linear-gradient(45deg,#20232b 0 5px,#454b58 5px 10px)'},{id:'emerald',name:'Emerald',cost:650,css:'repeating-linear-gradient(45deg,#15543b 0 5px,#2a805c 5px 10px)'}];
+const OPPONENTS=[{id:'computer',name:'Computer',cost:0},{id:'oldtom',name:'Old Tom',cost:120},{id:'theprofessor',name:'The Professor',cost:250},{id:'maverick',name:'Maverick',cost:400},{id:'thedealer',name:'The Dealer',cost:650}];
+const MILESTONES=[10,25,50,100,250,500,1000];
+const DAILY_TASKS=[{id:'dailywin',name:'Daily Winner',desc:'Win one game today.',goal:1,kind:'win',reward:35},{id:'dailygames',name:'Table Time',desc:'Complete two games today.',goal:2,kind:'game',reward:30},{id:'dailyskunk',name:'Big Margin',desc:'Win a game by 31 or more points.',goal:1,kind:'skunk',reward:50},{id:'dailyhard',name:'Proving Ground',desc:'Win a game on Hard difficulty.',goal:1,kind:'hard',reward:45}];
+const ACHIEVEMENTS=[
+ ['first_win','First Blood','Win your first game.'],
+ ['five_wins','Regular','Win 5 games.'],
+ ['twenty_wins','Club Member','Win 20 games.'],
+ ['century','Century Club','Reach 100 career games.'],
+ ['skunk','Skunked','Win by at least 31 points.'],
+ ['double_skunk','Double Trouble','Win by at least 61 points.'],
+ ['perfect_ten','Sharp Pegger','Finish 10 hands with the best discard.'],
+ ['long_run','On a Roll','Win 5 games in a row.'],
+ ['big_total','Point Collector','Score 1,000 points across your career.'],
+ ['easy_champ','Easy Championship','Win 10 games on Easy.'],
+ ['medium_champ','Club Championship','Win 10 games on Medium.'],
+ ['hard_champ','Hard Championship','Win 10 games on Hard.']
+];
+function saveCareer(){try{localStorage.setItem(CAREER_KEY,JSON.stringify(CAREER))}catch(e){}}
+function xpNeeded(){return 100+(CAREER.level-1)*35}
+function careerLevelUp(){
+ let gained=[];
+ while(CAREER.xp>=xpNeeded()){
+  CAREER.xp-=xpNeeded();CAREER.level++;
+  gained.push(CAREER.level);
+ }
+ return gained;
+}
+function checkAchievements(){
+ const checks={
+  first_win:CAREER.wins>=1,five_wins:CAREER.wins>=5,twenty_wins:CAREER.wins>=20,
+  century:CAREER.games>=100,skunk:CAREER.skunks>=1,double_skunk:CAREER.doubleSkunks>=1,
+  perfect_ten:CAREER.perfectDiscards>=10,long_run:CAREER.bestStreak>=5,big_total:CAREER.totalPoints>=1000,
+  easy_champ:ST.w[0]>=10,medium_champ:ST.w[1]>=10,hard_champ:ST.w[2]>=10
+ };
+ let fresh=[];
+ for(const [id,ok] of Object.entries(checks)){
+  if(ok&&!CAREER.achievements.includes(id)){CAREER.achievements.push(id);fresh.push(id)}
+ }
+ return fresh;
+}
+function currentDay(){return new Date().toLocaleDateString('en-CA')}
+function weekStamp(){const d=new Date();const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return x.getUTCFullYear()+'-W'+String(Math.ceil((((x-y)/86400000)+1)/7)).padStart(2,'0')}
+function seasonStamp(){const d=new Date();return d.getFullYear()+'-Q'+(Math.floor(d.getMonth()/3)+1)}
+function dailyTask(){const day=Math.floor(Date.now()/86400000);return DAILY_TASKS[day%DAILY_TASKS.length]}
+function resetChallengeWindows(){const ds=currentDay(),ws=weekStamp(),ss=seasonStamp();if(CAREER.daily.stamp!==ds)CAREER.daily={stamp:ds,done:false,progress:0};if(CAREER.weekly.stamp!==ws)CAREER.weekly={stamp:ws,wins:0,done:false};if(CAREER.season.stamp!==ss){CAREER.season={stamp:ss,xp:0};CAREER.seasonClaims=[];}saveCareer()}
+function renderCareer(){
+ const back=CARD_BACKS.find(x=>x.id===CAREER.cardback)||CARD_BACKS[0];document.documentElement.style.setProperty('--cardback',back.css);
+ const r=CAREER_REWARDS.find(x=>x.id===CAREER.equipped)||CAREER_REWARDS[0];
+ document.documentElement.style.setProperty('--felt',r.color);
+ document.documentElement.style.setProperty('--rail',r.rail);
+ const names=['Rookie','Regular','Club Player','Sharp Shooter','Cribbage Ace','Club Champion','Grand Master','Legend'];
+ const rank=names[Math.min(names.length-1,Math.floor((CAREER.level-1)/2))];
+ $('careerRank').textContent=rank+' · Level '+CAREER.level;
+ $('careerXP').textContent=CAREER.xp+' / '+xpNeeded()+' XP';
+ $('careerCoins').textContent=CAREER.coins+' coins';
+ $('xpFill').style.width=(100*CAREER.xp/xpNeeded())+'%';
+}
+function careerDialog(){
+ const rewardHTML=CAREER_REWARDS.map(r=>{
+  const owned=CAREER.unlocked.includes(r.id),equipped=CAREER.equipped===r.id,eligible=CAREER.level>=r.level;
+  const action=owned?(equipped?'Equipped':'Equip'):(eligible?'Buy · '+r.cost+' coins':'Unlock at level '+r.level);
+  return `<div class="reward ${eligible?'':'locked'}"><b>${r.name}</b>${r.desc}<div><small>Level ${r.level} · ${owned?'Owned':r.cost+' coins'}</small></div><button class="btn" data-reward="${r.id}" ${(!owned&&(!eligible||CAREER.coins<r.cost))||equipped?'disabled':''}>${action}</button></div>`;
+ }).join('');
+ const ach=ACHIEVEMENTS.map(a=>`<div class="reward ${CAREER.achievements.includes(a[0])?'':'locked'}"><b>${CAREER.achievements.includes(a[0])?'✓ ':'🔒 '}${a[1]}</b>${a[2]}</div>`).join('');
+ const task=dailyTask(),d=$('dlg');
+ const dailyDone=CAREER.daily.done,weeklyDone=CAREER.weekly.done;
+ const backs=CARD_BACKS.map(x=>{const owned=CAREER.cardbacks.includes(x.id),equipped=CAREER.cardback===x.id;return `<div class="reward"><b>${x.name}</b><small>${owned?'Owned':x.cost+' coins'}</small><button class="btn" data-back="${x.id}" ${equipped||(!owned&&CAREER.coins<x.cost)?'disabled':''}>${equipped?'Equipped':owned?'Equip':'Buy'}</button></div>`}).join('');
+ const opponents=OPPONENTS.map(x=>{const owned=CAREER.opponents.includes(x.id),equipped=CAREER.opponent===x.id;return `<div class="reward"><b>${x.name}</b><small>${owned?'Owned':x.cost+' coins'}</small><button class="btn" data-opponent="${x.id}" ${equipped||(!owned&&CAREER.coins<x.cost)?'disabled':''}>${equipped?'Selected':owned?'Select':'Buy'}</button></div>`}).join('');
+ const trophy=MILESTONES.map(n=>`<div class="trophy"><span>${n.toLocaleString()} career games</span><b>${CAREER.milestones.includes(n)?'Unlocked':'Locked'}</b></div>`).join('');
+ const seasonLevel=Math.floor(CAREER.season.xp/100)+1;
+ d.innerHTML=`<h2>Cribbage Career</h2><p><b>${CAREER.level===1&&CAREER.prestige?'Prestige '+CAREER.prestige+' · ':''}Level ${CAREER.level}</b> · ${CAREER.xp}/${xpNeeded()} XP · ${CAREER.coins} coins</p>
+ <p>${CAREER.games} games · ${CAREER.wins} wins · ${CAREER.streak} current streak · ${CAREER.bestStreak} best streak</p>
+ <div class="career-section"><h3>Daily challenge</h3><b>${task.name}</b><p>${task.desc} Progress: ${dailyDone?task.goal:CAREER.daily.progress}/${task.goal} · Reward: ${task.reward} coins</p><h3>Weekly tournament</h3><p>Win 3 games this week. Progress: ${weeklyDone?3:CAREER.weekly.wins}/3 · Reward: 100 coins and 150 XP.</p></div>
+ <div class="career-section"><h3>Season ${CAREER.season.stamp}</h3><p>Season level ${seasonLevel} · ${CAREER.season.xp%100}/100 seasonal XP. Season progress resets quarterly; permanent career progress does not.</p><div class="reward-grid"><div class="reward"><b>Level 3 reward</b>100 coins ${CAREER.seasonClaims.includes(3)?'· Claimed':seasonLevel>=3?'· Available':'· Locked'}</div><div class="reward"><b>Level 6 reward</b>200 coins ${CAREER.seasonClaims.includes(6)?'· Claimed':seasonLevel>=6?'· Available':'· Locked'}</div><div class="reward"><b>Level 10 reward</b>400 coins ${CAREER.seasonClaims.includes(10)?'· Claimed':seasonLevel>=10?'· Available':'· Locked'}</div></div><button class="btn" id="claimSeason">Claim available season rewards</button></div>
+ <h3>Table collection</h3><div class="reward-grid">${rewardHTML}</div>
+ <h3>Card backs</h3><div class="reward-grid">${backs}</div>
+ <h3>Opponent collection</h3><div class="reward-grid">${opponents}</div>
+ <h3>Trophy room · Career milestones</h3>${trophy}
+ <h3>Achievements (${CAREER.achievements.length}/${ACHIEVEMENTS.length})</h3><div class="reward-grid">${ach}</div>
+ <h3>Career totals</h3><p>Points scored: ${CAREER.totalPoints.toLocaleString()} · Skunks: ${CAREER.skunks} · Double skunks: ${CAREER.doubleSkunks} · Best discards: ${CAREER.perfectDiscards} · Prestige: ${CAREER.prestige}</p>
+ <button class="btn" id="prestige" ${CAREER.level<20?'disabled':''}>${CAREER.level<20?'Prestige unlocks at level 20':'Prestige: reset level for 500 coins'}</button>`;
+ const close=button('Close');close.onclick=()=>d.close();d.append(close);
+ d.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const x=CARD_BACKS.find(v=>v.id===b.dataset.back);if(CAREER.cardbacks.includes(x.id))CAREER.cardback=x.id;else if(CAREER.coins>=x.cost){CAREER.coins-=x.cost;CAREER.cardbacks.push(x.id);CAREER.cardback=x.id}saveCareer();renderCareer();careerDialog()});
+ d.querySelectorAll('[data-opponent]').forEach(b=>b.onclick=()=>{const x=OPPONENTS.find(v=>v.id===b.dataset.opponent);if(CAREER.opponents.includes(x.id))CAREER.opponent=x.id;else if(CAREER.coins>=x.cost){CAREER.coins-=x.cost;CAREER.opponents.push(x.id);CAREER.opponent=x.id}who[CPU]=x.name;$('opponent').value=x.id;saveCareer();renderCareer();careerDialog()});
+ d.querySelector('#claimSeason').onclick=()=>{let n=0;for(const [lvl,coins] of [[3,100],[6,200],[10,400]])if(seasonLevel>=lvl&&!CAREER.seasonClaims.includes(lvl)){CAREER.seasonClaims.push(lvl);CAREER.coins+=coins;n+=coins}saveCareer();careerDialog()};
+ d.querySelector('#prestige').onclick=()=>{if(CAREER.level>=20&&confirm('Prestige resets your level and XP to level 1. Your statistics, achievements, cosmetics and coins are retained. Continue?')){CAREER.prestige++;CAREER.level=1;CAREER.xp=0;CAREER.coins+=500;saveCareer();renderCareer();careerDialog()}};
+ d.querySelectorAll('[data-reward]').forEach(b=>b.onclick=()=>{
+  const r=CAREER_REWARDS.find(x=>x.id===b.dataset.reward);
+  if(CAREER.unlocked.includes(r.id)){CAREER.equipped=r.id}
+  else if(CAREER.level>=r.level&&CAREER.coins>=r.cost){CAREER.coins-=r.cost;CAREER.unlocked.push(r.id);CAREER.equipped=r.id}
+  saveCareer();renderCareer();careerDialog();
+ });
+ if(!d.open)d.showModal();
+}
+$('career').onclick=careerDialog;
+function awardCareerGame(won,margin){
+ if(G.careerAwarded)return;G.careerAwarded=true;resetChallengeWindows();
+ CAREER.games++;
+ const earnedXP=20+(won?30:0)+(won&&margin>=31?15:0)+(won&&margin>=61?25:0);
+ const earnedCoins=8+(won?15:0)+(won&&margin>=31?8:0);
+ CAREER.xp+=earnedXP;CAREER.coins+=earnedCoins;CAREER.season.xp+=earnedXP;
+ const task=dailyTask();let bonusNotes=[];
+ const taskHit=(task.kind==='win'&&won)||(task.kind==='game')||(task.kind==='skunk'&&won&&margin>=31)||(task.kind==='hard'&&won&&G.level===2);
+ if(!CAREER.daily.done&&taskHit){CAREER.daily.progress++;if(CAREER.daily.progress>=task.goal){CAREER.daily.done=true;CAREER.coins+=task.reward;bonusNotes.push('Daily challenge +'+task.reward+' coins')}}
+ if(won){CAREER.weekly.wins++;if(!CAREER.weekly.done&&CAREER.weekly.wins>=3){CAREER.weekly.done=true;CAREER.coins+=100;CAREER.xp+=150;CAREER.season.xp+=150;bonusNotes.push('Weekly tournament +100 coins and 150 XP')}}
+ for(const m of MILESTONES){if(CAREER.games>=m&&!CAREER.milestones.includes(m)){CAREER.milestones.push(m);CAREER.coins+=Math.min(500,m);bonusNotes.push(m+'-game milestone')}}
+ if(won){CAREER.wins++;CAREER.streak++;CAREER.bestStreak=Math.max(CAREER.bestStreak,CAREER.streak)}
+ else{CAREER.losses++;CAREER.streak=0}
+ if(won&&margin>=31)CAREER.skunks++;
+ if(won&&margin>=61)CAREER.doubleSkunks++;
+ const levels=careerLevelUp(),ach=checkAchievements();
+ saveCareer();renderCareer();
+ const notes=[`+${earnedXP} XP`,`+${earnedCoins} coins`,...bonusNotes,...levels.map(x=>'Level '+x+' reached'),...ach.map(id=>'Achievement: '+ACHIEVEMENTS.find(a=>a[0]===id)[1])];
+ say((won?'Game won. ':'Game lost. ')+notes.join(' · '));
+}
+function careerDailyBonus(){
+ const stamp=new Date().toLocaleDateString('en-CA');
+ if(CAREER.dailyStamp!==stamp){
+  CAREER.dailyStamp=stamp;CAREER.dailyBonus=10;CAREER.coins+=10;
+  saveCareer();
+  setTimeout(()=>{if($('careerCoins'))renderCareer()},0);
+ }
+}
+careerDailyBonus();resetChallengeWindows();
+CAREER.opponent ||= 'computer';who[CPU]=(OPPONENTS.find(x=>x.id===CAREER.opponent)||OPPONENTS[0]).name;$('opponent').value=CAREER.opponent;
+$('opponent').onchange=()=>{const x=OPPONENTS.find(v=>v.id===$('opponent').value);if(CAREER.opponents.includes(x.id)){CAREER.opponent=x.id;who[CPU]=x.name;saveCareer()}else{$('opponent').value=CAREER.opponent;careerDialog()}};
+renderCareer();
+
+/* game */
+function pick(h){return new Promise(done=>{const sel=new Set(),go=button('Send to crib');
+ const draw=()=>{go.disabled=sel.size!=2;$('you').replaceChildren(...h.map((c,i)=>{const e=cardEl(c,()=>{sel.has(i)?sel.delete(i):sel.size<2&&sel.add(i);draw()});if(sel.has(i))e.classList.add('sel');return e}))};
+ go.onclick=()=>{$('act').replaceChildren();done([...sel])};$('act').replaceChildren(go);draw()})}
+function play(h,total){return new Promise(done=>{$('you').replaceChildren(...h.map(c=>{const e=cardEl(c,()=>done(c));e.disabled=total+val(c)>31;return e}))})}
+const bySort=(a,b)=>a.r-b.r||a.s-b.s;
+
+async function round(){
+ const d=deck(),dl=G.dealer,nd=1-dl,hand=[d.splice(0,6).sort(bySort),d.splice(0,6).sort(bySort)];
+ board();row('mid',[]);row('cpu',Array(6).fill(null));
+ say(`Pick two cards for ${dl?'the computer’s':'your'} crib.`);
+ const mine=await pick(hand[0]),opts=analyze(hand[0],dl==YOU,4000),theirs=cpuDiscard(hand[1],dl==CPU),crib=[];
+ G.h={opts,chose:opts.find(o=>o.ix.every(i=>mine.includes(i))),mine:dl==YOU,peg:0,show:0,over:0,notes:[],plays:[],manual:false};
+ [mine,theirs].forEach((ix,p)=>{ix.sort((a,b)=>b-a).forEach(i=>crib.push(...hand[p].splice(i,1)))});
+ row('you',hand[0]);row('cpu',Array(4).fill(null));
+ if(nd==YOU){say('Cut the deck for the starter card.');await ask('Cut the deck')}
+ const cut=d[4+rand(d.length-8)];table(cut);
+ if(cut.r==11){if(dl==CPU){add(CPU,2,'his heels');await halt()}else await claim(2,'his heels','You’re dealer and the cut is a jack.')}
+
+ const left=[[...hand[0]],[...hand[1]]];let turn=nd,pile=[],total=0;
+ while(left[0].length+left[1].length){
+  row('cpu',left[1].map(()=>null));row('you',left[0]);
+  table(cut,pile,total);
+  let c;
+  if(turn==YOU){say('Your play.');c=await play(left[0],total);const m=misplay(c,left[0],pile,total);if(m)G.h.plays.push(m)}
+  else{say('Computer is playing.');await sleep(900);c=cpuPeg(left[1],pile,total)}
+  left[turn].splice(left[turn].indexOf(c),1);pile.push(c);total+=val(c);
+  row('you',left[0]);row('cpu',left[1].map(()=>null));
+  table(cut,pile,total);
+  const can=p=>left[p].some(x=>total+val(x)<=31),end=total==31||(!can(0)&&!can(1));
+  let{t,why}=scorePeg(pile),go='';
+  if(end&&total!=31){go=left[0].length+left[1].length?'go':'last card';if(turn==CPU){t++;why+=(why?', ':'')+go+' 1'}}
+  log(`${who[turn]} played ${name(c)}, count ${total}`);
+  if(turn==YOU){if(go){add(YOU,1,go);await halt()}await claim(t,why,`You made ${total}.${go?` 1 for ${go} was added for you.`:''}`)}
+  else{add(CPU,t,why);await halt()}
+  if(end){say(`Count ends at ${total}.`);await ask('Continue');total=0;pile=[];turn=1-turn;if(!left[turn].length)turn=1-turn}
+  else if(can(1-turn))turn=1-turn;
+  else{log(`${who[1-turn]}: go`);if(turn==CPU){say('You say “go”. The computer keeps playing.');await sleep(900)}}
+ }
+
+ for(const[p,h,isCrib]of[[nd,hand[nd],false],[dl,hand[dl],false],[dl,crib,true]]){
+  const label=`${p?'Computer’s':'Your'} ${isCrib?'crib':'hand'}`;
+  row('cpu',p?h:[]);row('you',p?[]:h);table(cut);
+  const r=scoreHand(h,cut,isCrib);
+  if(p==YOU)await claim(r.t,r.why,label+' with the starter.','show');
+  else{add(CPU,r.t,(isCrib?'crib: ':'hand: ')+r.why);await halt()}
+  say(`${label}: ${p==CPU?r.t+' ('+r.why+')':'counted'}.`);await ask('Continue')
+ }
+ await summary()
+}
+async function game(){
+ gen++;G={level:+$('level').value,score:[0,0],prev:[0,0],dealer:null,over:false};$('log').replaceChildren();['cpu','you','mid'].forEach(i=>row(i,[]));board();
+ say('Cut for deal. Low card deals first, ace is low.');await ask('Cut for deal');
+ let a,b;do{const d=deck();a=d[0];b=d[1]}while(a.r==b.r);
+ G.dealer=a.r<b.r?YOU:CPU;row('you',[a]);row('cpu',[b]);board();say(`${G.dealer?'The computer':'You'} cut low and deal${G.dealer?'s':''}.`);await ask('Deal');
+ while(true){await round();G.dealer=1-G.dealer}
+}
+$('new').onclick=game;
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+game();
+</script>
+</body>
+</html>
