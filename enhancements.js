@@ -32,7 +32,7 @@ add=function(p,n,why){
  let claim=n,missed=0;
  if(p===CPU&&G.level<2&&randAI(1000)<(G.level===0?280:80)){claim=0;missed=n}
  if(p===YOU&&G.phase){if(G.phase==='pegging')ST.pointsPeg=(ST.pointsPeg||0)+n;if(G.phase==='hand')ST.pointsHand=(ST.pointsHand||0)+n;if(G.phase==='crib')ST.pointsCrib=(ST.pointsCrib||0)+n}
- _add(p,claim,missed?why+' (computer missed '+missed+')':why);
+ if(missed)log('Computer missed '+missed+' available points.');\n _add(p,claim,missed?why+' (computer missed '+missed+')':why);
 };
 const _showStats=showStats;
 showStats=function(){
@@ -100,7 +100,7 @@ ccModeUI();$('new').onclick=game;
 /* Additional presentation and practice-mode safeguards. */
 const _summary=summary;
 summary=async function(){
- if(G&&G.mode==='practice'){const saved={...CAREER};await _summary();CAREER=saved;saveCareer();renderCareer();return}
+ if(G&&G.mode==='practice'){const saved=JSON.parse(JSON.stringify(CAREER));await _summary();CAREER=saved;saveCareer();renderCareer();return}
  return _summary();
 };
 const _log=log;
@@ -112,6 +112,6 @@ auto.type='checkbox';autoLabel.append(auto,document.createTextNode(' Auto-contin
 auto.onchange=()=>{CC_AUTO=auto.checked};
 const motionLabel=document.createElement('label'),motion=document.createElement('input');
 motion.type='checkbox';motionLabel.append(motion,document.createTextNode(' Reduce animations'));autoLabel.after(motionLabel);
-motion.onchange=()=>document.documentElement.classList.toggle('reduce-motion',motion.checked);
+motion.onchange=()=>document.documentElement.classList.toggle('reduce-motion',motion.checked);\nconst motionStyle=document.createElement('style');motionStyle.textContent=':root.reduce-motion *{transition:none!important;animation:none!important}';document.head.append(motionStyle);
 const _ask2=ask;
 ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _ask2(message)};
