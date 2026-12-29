@@ -113,6 +113,7 @@ auto.type='checkbox';autoLabel.append(auto,document.createTextNode(' Auto-contin
 auto.onchange=()=>{CC_AUTO=auto.checked};
 const motionLabel=document.createElement('label'),motion=document.createElement('input');
 motion.type='checkbox';motionLabel.append(motion,document.createTextNode(' Reduce animations'));autoLabel.after(motionLabel);
-motion.onchange=()=>document.documentElement.classList.toggle('reduce-motion',motion.checked);\nconst motionStyle=document.createElement('style');motionStyle.textContent=':root.reduce-motion *{transition:none!important;animation:none!important}';document.head.append(motionStyle);
+motion.onchange=()=>document.documentElement.classList.toggle('reduce-motion',motion.checked);
+const motionStyle=document.createElement('style');motionStyle.textContent=':root.reduce-motion *{transition:none!important;animation:none!important}';document.head.append(motionStyle);
 const _ask2=ask;
 ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _ask2(message)};
