@@ -156,22 +156,25 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
  const oldGame=game;game=async function(){if(CC_MODE==='pegging'){peggingChallenge();return}return oldGame()};$('new').onclick=game;
 })();
 
-/* Optional traditional-style cribbage board visualization. */
+/* Unified traditional cribbage board: both players share one board, with two pegs per colour. */
 (function installCribbageBoard(){
  const css=document.createElement('style');
  css.textContent=`
- #board.cribbage-view{padding:10px 12px;border-radius:18px;background:linear-gradient(145deg,#81572f,#bd8b50 48%,#704725);box-shadow:inset 0 2px 5px #f4d39a66,inset 0 -3px 8px #321b0e88}
- .crib-player{padding:7px 0 9px;border-bottom:1px solid #3c241b66}
- .crib-player:last-child{border:0}
- .crib-player-head{display:flex;justify-content:space-between;gap:8px;color:#fff3df;font-weight:800;font-size:14px;margin-bottom:6px;text-shadow:0 1px 2px #321b0e}
- .crib-track{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:3px 2px;align-items:center;justify-items:center;padding:7px 5px;border-radius:10px;background:linear-gradient(90deg,#58391f,#8a6037 50%,#58391f);box-shadow:inset 0 2px 5px #24150f99}
- .crib-hole{width:6px;height:6px;border-radius:50%;background:#302014;box-shadow:inset 0 1px 2px #000,0 1px 1px #f4d39a55;position:relative;display:grid;place-items:center}
- .crib-hole.start:after{content:'S';position:absolute;top:7px;font-size:7px;color:#fff0d5}
- .crib-peg{position:absolute;width:10px;height:10px;border-radius:50%;border:1.5px solid #f8e7c5;background:var(--peg-color);z-index:2;box-shadow:0 1px 3px #160d08}
- .crib-peg.previous{opacity:.72;transform:translate(-2px,-2px)}
- .crib-peg.current{transform:translate(2px,2px);width:11px;height:11px}
- .crib-legend{display:flex;justify-content:space-between;color:#fff1d9;font-size:11px;padding:5px 2px 0}
- @media(max-width:360px){.crib-track{gap:2px 1px;padding:6px 3px}.crib-hole{width:5px;height:5px}.crib-peg{width:8px;height:8px}.crib-peg.current{width:9px;height:9px}}
+ #board.cribbage-view{padding:12px 10px 10px;border:1px solid #e6c18b;border-radius:18px;background:linear-gradient(145deg,#81572f,#bd8b50 48%,#704725);box-shadow:inset 0 2px 5px #f4d39a66,inset 0 -3px 8px #321b0e88,0 5px 14px #0003;overflow:hidden}
+ .crib-board-head{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#fff3df;font-weight:800;font-size:13px;margin:0 2px 9px;text-shadow:0 1px 2px #321b0e}
+ .crib-board-key{display:flex;gap:12px;flex-wrap:wrap}
+ .crib-key-item{display:inline-flex;align-items:center;gap:5px}
+ .crib-key-dot{width:9px;height:9px;border-radius:50%;border:1px solid #fff8;display:inline-block;box-shadow:0 1px 2px #24150f}
+ .crib-board-grid{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));grid-template-rows:repeat(8,minmax(13px,auto));gap:4px 2px;align-items:center;justify-items:center;padding:9px 5px;border-radius:12px;background:linear-gradient(90deg,#58391f,#8a6037 50%,#58391f);box-shadow:inset 0 2px 6px #24150f99;position:relative}
+ .crib-hole{width:clamp(5px,1.8vw,9px);aspect-ratio:1;border-radius:50%;background:#2b1b11;box-shadow:inset 0 1px 2px #000,0 1px 1px #f4d39a66;position:relative;display:block}
+ .crib-hole.milestone:after{content:attr(data-mark);position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font:600 6px/1 system-ui,sans-serif;color:#fff0d5;white-space:nowrap}
+ .crib-peg{position:absolute;left:50%;top:50%;width:clamp(7px,2.05vw,10px);height:clamp(7px,2.05vw,10px);border-radius:50%;border:1.4px solid #fff0cf;background:var(--peg-color);z-index:2;transform:translate(-50%,-50%);box-shadow:inset 0 1px 1px #fff9,0 1px 3px #160d08}
+ .crib-peg.previous{filter:brightness(.78);border-color:#fff8}
+ .crib-peg.current{filter:brightness(1.12);box-shadow:inset 0 1px 1px #fff,0 1px 4px #160d08}
+ .crib-hole.same-position .crib-peg.previous{left:31%}
+ .crib-hole.same-position .crib-peg.current{left:69%}
+ .crib-board-foot{display:flex;justify-content:space-between;color:#fff1d9;font-size:10px;padding:7px 2px 0}
+ @media(max-width:360px){.crib-board-grid{gap:4px 1px;padding:8px 3px}.crib-board-head{font-size:12px}}
  `;
  document.head.append(css);
  const oldBoard=board;
@@ -180,16 +183,22 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
   const host=$('board');host.classList.toggle('cribbage-view',style==='cribbage');
   if(style!=='cribbage'||!G){oldBoard();return}
   const target=G.target||121;
-  host.innerHTML=[0,1].map(p=>{
-   const position=n=>{const row=Math.floor(n/31),offset=n%31;return {row:row+1,col:row%2===0?offset+1:31-offset}};
-   const holes=Array.from({length:target+1},(_,n)=>{
-    const pos=position(n),pegs=[];
-    if(n===G.prev[p]&&n!==G.score[p])pegs.push('<i class="crib-peg previous" aria-hidden="true"></i>');
-    if(n===G.score[p])pegs.push('<i class="crib-peg current" aria-hidden="true"></i>');
-    return '<span class="crib-hole'+(n===0?' start':'')+'" style="grid-row:'+pos.row+';grid-column:'+pos.col+'" aria-label="Hole '+n+'">'+pegs.join('')+'</span>';
-   }).join('');
+  const holes=[];
+  for(let p=0;p<2;p++){
    const color=p?'var(--cpu)':'var(--me)';
-   return '<section class="crib-player"><div class="crib-player-head"><span>'+who[p]+(G.dealer===p?' · Dealer':'')+'</span><span>'+G.score[p]+' / '+target+'</span></div><div class="crib-track" style="--peg-color:'+color+'" aria-label="'+who[p]+' cribbage board, score '+G.score[p]+' of '+target+'">'+holes+'</div><div class="crib-legend"><span>Start</span><span>Finish · '+target+'</span></div></section>';
-  }).join('');
+   for(let n=0;n<=target;n++){
+    const segment=Math.floor(n/31),offset=n%31;
+    const gridRow=segment*2+p+1;
+    const gridColumn=segment%2===0?offset+1:31-offset;
+    const same=G.prev[p]===G.score[p]&&n===G.score[p];
+    const pegs=[];
+    if(n===G.prev[p])pegs.push('<i class="crib-peg previous" aria-hidden="true"></i>');
+    if(n===G.score[p])pegs.push('<i class="crib-peg current" aria-hidden="true"></i>');
+    const mark=n===0?'START':n===30?'30':n===60?'60':n===90?'90':n===target?'FIN':'';
+    holes.push('<span class="crib-hole'+(same?' same-position':'')+(mark?' milestone':'')+'" data-mark="'+mark+'" style="grid-row:'+gridRow+';grid-column:'+gridColumn+';--peg-color:'+color+'" aria-label="'+who[p]+' hole '+n+'">'+pegs.join('')+'</span>');
+   }
+  }
+  const key=[0,1].map(p=>'<span class="crib-key-item"><i class="crib-key-dot" style="background:'+(p?'var(--cpu)':'var(--me)')+'"></i>'+who[p]+' · '+G.score[p]+'/'+target+'</span>').join('');
+  host.innerHTML='<div class="crib-board-head"><span>CRIBBAGE BOARD</span><span class="crib-board-key">'+key+'</span></div><div class="crib-board-grid" role="img" aria-label="Shared cribbage board. You: '+G.score[0]+' points. Computer: '+G.score[1]+' points. Each player has a previous and current peg.">'+holes.join('')+'</div><div class="crib-board-foot"><span>Two pegs per player</span><span>121-hole track · '+target+' point game</span></div>';
  };
 })();
