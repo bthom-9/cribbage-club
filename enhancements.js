@@ -156,49 +156,76 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
  const oldGame=game;game=async function(){if(CC_MODE==='pegging'){peggingChallenge();return}return oldGame()};$('new').onclick=game;
 })();
 
-/* Unified traditional cribbage board: both players share one board, with two pegs per colour. */
+/* Classic three-lane cribbage board with a continuous oval track and leapfrog pegs. */
 (function installCribbageBoard(){
  const css=document.createElement('style');
- css.textContent=`
- #board.cribbage-view{padding:12px 10px 10px;border:1px solid #e6c18b;border-radius:18px;background:linear-gradient(145deg,#81572f,#bd8b50 48%,#704725);box-shadow:inset 0 2px 5px #f4d39a66,inset 0 -3px 8px #321b0e88,0 5px 14px #0003;overflow:hidden}
- .crib-board-head{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#fff3df;font-weight:800;font-size:13px;margin:0 2px 9px;text-shadow:0 1px 2px #321b0e}
- .crib-board-key{display:flex;gap:12px;flex-wrap:wrap}
- .crib-key-item{display:inline-flex;align-items:center;gap:5px}
- .crib-key-dot{width:9px;height:9px;border-radius:50%;border:1px solid #fff8;display:inline-block;box-shadow:0 1px 2px #24150f}
- .crib-board-grid{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));grid-template-rows:repeat(8,minmax(13px,auto));gap:4px 2px;align-items:center;justify-items:center;padding:9px 5px;border-radius:12px;background:linear-gradient(90deg,#58391f,#8a6037 50%,#58391f);box-shadow:inset 0 2px 6px #24150f99;position:relative}
- .crib-hole{width:clamp(5px,1.8vw,9px);aspect-ratio:1;border-radius:50%;background:#2b1b11;box-shadow:inset 0 1px 2px #000,0 1px 1px #f4d39a66;position:relative;display:block}
- .crib-hole.milestone:after{content:attr(data-mark);position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font:600 6px/1 system-ui,sans-serif;color:#fff0d5;white-space:nowrap}
- .crib-peg{position:absolute;left:50%;top:50%;width:clamp(7px,2.05vw,10px);height:clamp(7px,2.05vw,10px);border-radius:50%;border:1.4px solid #fff0cf;background:var(--peg-color);z-index:2;transform:translate(-50%,-50%);box-shadow:inset 0 1px 1px #fff9,0 1px 3px #160d08}
- .crib-peg.previous{filter:brightness(.78);border-color:#fff8}
- .crib-peg.current{filter:brightness(1.12);box-shadow:inset 0 1px 1px #fff,0 1px 4px #160d08}
- .crib-hole.same-position .crib-peg.previous{left:31%}
- .crib-hole.same-position .crib-peg.current{left:69%}
- .crib-board-foot{display:flex;justify-content:space-between;color:#fff1d9;font-size:10px;padding:7px 2px 0}
- @media(max-width:360px){.crib-board-grid{gap:4px 1px;padding:8px 3px}.crib-board-head{font-size:12px}}
- `;
+ css.textContent='#board.cribbage-view{padding:12px 10px 10px;border:1px solid #d7b77f;border-radius:18px;background:linear-gradient(145deg,#f5e5c7,#d8b77f 55%,#f0d9ad);box-shadow:inset 0 1px 4px #fff9,inset 0 -4px 9px #77502b55,0 5px 14px #0003;overflow:hidden}.crib-classic-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#49331f;font-weight:900;font-size:12px;letter-spacing:.09em;margin:0 3px 8px}.crib-classic-scores{display:flex;gap:12px;flex-wrap:wrap;letter-spacing:0;font-size:12px}.crib-classic-score{display:inline-flex;align-items:center;gap:5px}.crib-classic-dot{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid #fff9;box-shadow:0 1px 2px #0005}.crib-classic-svg{display:block;width:100%;height:auto;border-radius:12px;background:linear-gradient(135deg,#e8cf9e,#c49a5f 50%,#e5c994);box-shadow:inset 0 2px 6px #76502d55}.crib-classic-foot{display:flex;justify-content:space-between;gap:8px;color:#49331f;font-size:10px;font-weight:700;padding:7px 3px 0}@media(max-width:360px){#board.cribbage-view{padding:9px 6px}.crib-classic-head{font-size:11px}}';
  document.head.append(css);
  const oldBoard=board;
+ const roundRectPath=(x,y,w,h,r)=>'M '+(x+r)+' '+y+' H '+(x+w-r)+' A '+r+' '+r+' 0 0 1 '+(x+w)+' '+(y+r)+' V '+(y+h-r)+' A '+r+' '+r+' 0 0 1 '+(x+w-r)+' '+(y+h)+' H '+(x+r)+' A '+r+' '+r+' 0 0 1 '+x+' '+(y+h-r)+' V '+(y+r)+' A '+r+' '+r+' 0 0 1 '+(x+r)+' '+y+' Z';
+ const lanePoints=(x,y,w,h,r,count)=>{
+  const seg=[
+   [[x+r,y],[x+w-r,y]],
+   [[x+w-r,y],[x+w,y+r],r,-90,0],
+   [[x+w,y+r],[x+w,y+h-r]],
+   [[x+w,y+h-r],[x+w-r,y+h],r,0,90],
+   [[x+w-r,y+h],[x+r,y+h]],
+   [[x+r,y+h],[x,y+h-r],r,90,180],
+   [[x,y+h-r],[x,y+r]],
+   [[x,y+r],[x+r,y],r,180,270]
+  ];
+  const lengths=seg.map(s=>s[2]===undefined?Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1]):r*Math.PI/2);
+  const total=lengths.reduce((a,b)=>a+b,0);
+  return Array.from({length:count},(_,n)=>{
+   let d=total*n/(count-1);
+   for(let k=0;k<seg.length;k++){
+    const s=seg[k],len=lengths[k];
+    if(d<=len||k===seg.length-1){
+     if(s[2]===undefined){const t=len?d/len:0;return{x:s[0][0]+(s[1][0]-s[0][0])*t,y:s[0][1]+(s[1][1]-s[0][1])*t}}
+     const a=(s[3]+(s[4]-s[3])*(d/len))*Math.PI/180,cx=s[0][0],cy=s[1][1];
+     return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)};
+    }
+    d-=len;
+   }
+   return{x:x+r,y:y};
+  });
+ };
  board=function(){
   let style='bar';try{style=localStorage.getItem('crib-scoreboard')||'bar'}catch(e){}
   const host=$('board');host.classList.toggle('cribbage-view',style==='cribbage');
   if(style!=='cribbage'||!G){oldBoard();return}
-  const target=G.target||121;
-  const holes=[];
+  const target=G.target||121,count=target+1;
+  const lanes=[
+   {x:54,y:48,w:892,h:304,r:112,color:'#245a9b'},
+   {x:80,y:72,w:840,h:256,r:91,color:'#f1e8d4'},
+   {x:106,y:96,w:788,h:208,r:70,color:'#b72f35'}
+  ];
+  const pts=[];
+  let svg='<svg class="crib-classic-svg" viewBox="0 0 1000 400" role="img" aria-label="Traditional three-lane cribbage board. You '+G.score[0]+' points. Computer '+G.score[1]+' points. Both players have two scoring pegs."><defs><linearGradient id="cribWood" x2="0" y2="1"><stop stop-color="#f1dfba"/><stop offset=".5" stop-color="#d4b27a"/><stop offset="1" stop-color="#bd9158"/></linearGradient><filter id="pegShadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="2"/><feOffset dy="2"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="8" y="8" width="984" height="384" rx="28" fill="url(#cribWood)" stroke="#8b6238" stroke-width="8"/>';
+  lanes.forEach((lane,li)=>{
+   const p=lanePoints(lane.x,lane.y,lane.w,lane.h,lane.r,count);pts.push(p);
+   const d=roundRectPath(lane.x,lane.y,lane.w,lane.h,lane.r);
+   svg+='<path d="'+d+'" fill="none" stroke="#76502f" stroke-width="31" opacity=".35"/><path d="'+d+'" fill="none" stroke="'+lane.color+'" stroke-width="25" stroke-linejoin="round"/>';
+   p.forEach((q,n)=>{
+    svg+='<circle cx="'+q.x.toFixed(2)+'" cy="'+q.y.toFixed(2)+'" r="5.3" fill="#553a25" stroke="'+(li===1?'#b7a17c':'#d9c39d')+'" stroke-width="1.5"/>';
+    if(n%10===0||n===target){
+     const dx=q.x-500,dy=q.y-200,mag=Math.max(1,Math.hypot(dx,dy));
+     const tx=q.x+dx/mag*15,ty=q.y+dy/mag*15+3;
+     svg+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" font-size="9" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="'+(li===1?'#5d4935':'#fff4df')+'">'+n+'</text>';
+    }
+   });
+  });
+  const pegColors=['#1c4d8a','#a82028'];
   for(let p=0;p<2;p++){
-   const color=p?'var(--cpu)':'var(--me)';
-   for(let n=0;n<=target;n++){
-    const segment=Math.floor(n/31),offset=n%31;
-    const gridRow=segment*2+p+1;
-    const gridColumn=segment%2===0?offset+1:31-offset;
-    const same=G.prev[p]===G.score[p]&&n===G.score[p];
-    const pegs=[];
-    if(n===G.prev[p])pegs.push('<i class="crib-peg previous" aria-hidden="true"></i>');
-    if(n===G.score[p])pegs.push('<i class="crib-peg current" aria-hidden="true"></i>');
-    const mark=n===0?'START':n===30?'30':n===60?'60':n===90?'90':n===target?'FIN':'';
-    holes.push('<span class="crib-hole'+(same?' same-position':'')+(mark?' milestone':'')+'" data-mark="'+mark+'" style="grid-row:'+gridRow+';grid-column:'+gridColumn+';--peg-color:'+color+'" aria-label="'+who[p]+' hole '+n+'">'+pegs.join('')+'</span>');
-   }
+   const lane=pts[p===0?0:2],positions=[G.prev[p],G.score[p]];
+   positions.forEach((pos,k)=>{
+    const n=Math.max(0,Math.min(target,Number(pos)||0)),q=lane[n];
+    const same=positions[0]===positions[1],shift=same?(k===0?-6:6):0,fill=pegColors[p];
+    svg+='<g filter="url(#pegShadow)"><ellipse cx="'+(q.x+shift).toFixed(2)+'" cy="'+(q.y-1).toFixed(2)+'" rx="7.5" ry="9" fill="'+fill+'" stroke="#f7e8c9" stroke-width="1.8"/><ellipse cx="'+(q.x+shift-2).toFixed(2)+'" cy="'+(q.y-4).toFixed(2)+'" rx="2.1" ry="3" fill="#ffffff" opacity=".48"/></g>';
+   });
   }
-  const key=[0,1].map(p=>'<span class="crib-key-item"><i class="crib-key-dot" style="background:'+(p?'var(--cpu)':'var(--me)')+'"></i>'+who[p]+' · '+G.score[p]+'/'+target+'</span>').join('');
-  host.innerHTML='<div class="crib-board-head"><span>CRIBBAGE BOARD</span><span class="crib-board-key">'+key+'</span></div><div class="crib-board-grid" role="img" aria-label="Shared cribbage board. You: '+G.score[0]+' points. Computer: '+G.score[1]+' points. Each player has a previous and current peg.">'+holes.join('')+'</div><div class="crib-board-foot"><span>Two pegs per player</span><span>121-hole track · '+target+' point game</span></div>';
+  svg+='</svg>';
+  const key=[0,1].map(p=>'<span class="crib-classic-score"><i class="crib-classic-dot" style="background:'+(p?'#b72f35':'#245a9b')+'"></i>'+who[p]+' · '+G.score[p]+'/'+target+'</span>').join('');
+  host.innerHTML='<div class="crib-classic-head"><span>CRIBBAGE BOARD</span><span class="crib-classic-scores">'+key+'</span></div>'+svg+'<div class="crib-classic-foot"><span>Two pegs per player · leapfrog scoring</span><span>START → FINISH</span></div>';
  };
 })();
