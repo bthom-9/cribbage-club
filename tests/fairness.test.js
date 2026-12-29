@@ -11,7 +11,7 @@ test('auto-continue and reduced-motion preferences persist',()=>{assert.match(e,
 
 test('scoreboard can switch between progress bar and cribbage board',()=>{assert.match(e,/\['cribbage','Cribbage board'\]/);assert.match(e,/crib-scoreboard/);assert.match(e,/function installCribbageBoard\(/);assert.match(e,/crib-classic-svg/);assert.match(e,/G\.prev\[p\]/)});
 
-test('cribbage board uses a traditional three-lane continuous oval track',()=>{assert.match(e,/Classic three-lane cribbage board/);assert.match(e,/crib-classic-svg/);assert.match(e,/lanePoints/);assert.match(e,/roundRectPath/);assert.match(e,/START → FINISH/);});
+test('cribbage board uses a phone-friendly three-lane S-shaped track',()=>{assert.match(e,/Phone-friendly S-shaped cribbage board/);assert.match(e,/crib-classic-svg/);assert.match(e,/sTrackPath/);assert.match(e,/getPointAtLength/);assert.match(e,/viewBox=\"0 0 1000 560\"/);assert.match(e,/START → FINISH/);});
 test('cribbage board keeps two leapfrog pegs per player on separate coloured lanes',()=>{assert.match(e,/positions=\[G\.prev\[p\],G\.score\[p\]\]/);assert.match(e,/pegColors=\['#1c4d8a','#a82028'\]/);assert.match(e,/Two pegs per player · leapfrog scoring/);assert.match(e,/same\?\(k===0\?-6:6\):0/);});
 test('premium responsive button and card styling is included',()=>{assert.match(h,/Premium table and control polish/);assert.match(h,/:focus-visible/);assert.match(h,/button\.card:hover/);});
 
