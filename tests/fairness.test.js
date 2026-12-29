@@ -16,3 +16,6 @@ test('cribbage board keeps two leapfrog pegs per player on separate coloured lan
 test('premium responsive button and card styling is included',()=>{assert.match(h,/Premium table and control polish/);assert.match(h,/:focus-visible/);assert.match(h,/button\.card:hover/);});
 
 test('manual scoring keypad buttons fit their grid without inheriting oversized action-button widths',()=>{assert.match(h,/\.pad \.btn\{font-size:20px/);assert.match(h,/#act \.pad \.btn\{width:100%;min-width:0;max-width:100%/);assert.match(h,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);});
+
+test('unfinished competitive games are persisted and recorded as forfeits',()=>{assert.match(h,/ACTIVE_GAME_KEY='crib-active-game-v1'/);assert.match(h,/function recoverForfeit\(/);assert.match(h,/ST\.forfeits/);assert.match(h,/CAREER\.forfeits/);assert.match(h,/clearActiveGame\(\)/);});
+test('forfeits apply a loss and penalty while practice is exempt',()=>{assert.match(h,/record\.mode==='practice'/);assert.match(h,/CAREER\.xp=Math\.max\(0,\(CAREER\.xp\|\|0\)-25\)/);assert.match(h,/CAREER\.coins=Math\.max\(0,\(CAREER\.coins\|\|0\)-25\)/);assert.match(e,/Fair-play enforcement/);assert.match(e,/Forfeit this unfinished game/);});
