@@ -103,6 +103,14 @@ details summary{font-weight:800;cursor:pointer}
 @media(max-width:390px){main{padding:10px 9px 24px}header{align-items:flex-start}header>span{width:100%;justify-content:space-between}header>span .btn{flex:1;padding:9px 6px;font-size:14px}.row{gap:3px}.card{width:46px;height:66px}}
 @media(prefers-reduced-motion:reduce){.btn,.card{transition:none!important}}
 
+
+/* Compact manual-scoring keypad: prevent global button minimums from overflowing the viewport. */
+#act .pad{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#act .pad .btn{width:100%;min-width:0;max-width:100%;padding:8px 2px;font-size:clamp(14px,3.8vw,17px);line-height:1.15;white-space:nowrap}
+#act>output{flex:0 1 100%;min-width:0;width:100%;font-size:clamp(24px,7vw,30px);line-height:1.2}
+#act>.btn{min-width:0;padding:9px 12px;font-size:clamp(13px,3.7vw,16px)}
+@media(max-width:360px){#act .pad{gap:4px}#act .pad .btn{font-size:14px;padding:8px 1px}#act>.btn{padding:8px 9px}}
+
 </style>
 </head>
 <body>
