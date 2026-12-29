@@ -1,0 +1,98 @@
+/* Cribbage Club: isolated RNG streams, CPU skill, modes and quality-of-life features. */
+const GAME_OVER=Object.freeze({gameOver:true});
+let CC_MODE='classic',CC_RNG_STATE=1,CC_TOUR={wins:0,losses:0},CC_SURVIVAL=0;
+function ccCryptoRand(n){const a=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
+function randCard(n){
+ if(CC_MODE!=='daily')return ccCryptoRand(n);
+ let x,lim=Math.floor(4294967296/n)*n;
+ do{CC_RNG_STATE^=CC_RNG_STATE<<13;CC_RNG_STATE^=CC_RNG_STATE>>>17;CC_RNG_STATE^=CC_RNG_STATE<<5;x=CC_RNG_STATE>>>0}while(x>=lim);
+ return x%n;
+}
+function randAI(n){return ccCryptoRand(n)}
+rand=randCard;
+deck=function(rng=randCard){const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});for(let i=51;i>0;i--){const j=rng(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
+analyze=function(h,myCrib,n){
+ const rest=deck(randAI).filter(c=>!h.some(x=>x.r===c.r&&x.s===c.s)),smp=[];
+ for(let k=0;k<n;k++){const a=randAI(46);let b,c;do b=randAI(46);while(b===a);do c=randAI(46);while(c===a||c===b);smp.push([rest[a],rest[b],rest[c]])}
+ const out=[];
+ for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){const keep=h.filter((_,k)=>k!==i&&k!==j),th=[h[i],h[j]],hand=rest.reduce((t,c)=>t+scoreHand(keep,c).t,0)/46,crib=n?smp.reduce((t,[a,b,c])=>t+scoreHand([...th,a,b],c,true).t,0)/n:0;out.push({ix:[i,j],th,hand,crib,v:hand+(myCrib?crib:-crib)})}
+ return out.sort((a,b)=>b.v-a.v);
+};
+cpuDiscard=function(h,myCrib){if(G.level===0){const a=randAI(6);return[a,(a+1+randAI(5))%6]}return analyze(h,myCrib,G.level===2?5000:900)[0].ix};
+cpuPeg=function(h,pile,total){
+ const legal=h.filter(c=>total+val(c)<=31);if(!legal.length)return null;if(G.level===0)return legal[randAI(legal.length)];
+ const evaluate=c=>{const count=total+val(c),pts=scorePeg([...pile,c]).t;let v=pts*18;if(count===15||count===31)v+=8;if(G.level===2){if(count===5||count===21)v-=10;if(val(c)===5&&total===0)v-=8;const danger=h.filter(x=>x!==c&&count+val(x)<=31&&scorePeg([...pile,c,x]).t>0).length;v-=danger*1.4}return v+randAI(1000)/10000};
+ return legal.map(c=>[evaluate(c),c]).sort((a,b)=>b[0]-a[0])[0][1];
+};
+const _awardCareerGame=awardCareerGame;
+awardCareerGame=function(won,margin){if(G&&G.mode==='practice')return;return _awardCareerGame(won,margin)};
+const _add=add;
+add=function(p,n,why){
+ if(!G||!n||G.over)return;
+ let claim=n,missed=0;
+ if(p===CPU&&G.level<2&&randAI(1000)<(G.level===0?280:80)){claim=0;missed=n}
+ if(p===YOU&&G.phase){if(G.phase==='pegging')ST.pointsPeg=(ST.pointsPeg||0)+n;if(G.phase==='hand')ST.pointsHand=(ST.pointsHand||0)+n;if(G.phase==='crib')ST.pointsCrib=(ST.pointsCrib||0)+n}
+ _add(p,claim,missed?why+' (computer missed '+missed+')':why);
+};
+const _showStats=showStats;
+showStats=function(){
+ _showStats();const t=$('dlg').querySelector('table');if(!t)return;
+ const rows=[['Your pegging points',ST.pointsPeg||0],['Your hand points',ST.pointsHand||0],['Your crib points',ST.pointsCrib||0],['Average pegging points / hand',ST.hands?((ST.pointsPeg||0)/ST.hands).toFixed(1):'none yet'],['Average hand points / hand',ST.hands?((ST.pointsHand||0)/ST.hands).toFixed(1):'none yet'],['Average crib points / hand',ST.hands?((ST.pointsCrib||0)/ST.hands).toFixed(1):'none yet'],['Career skunks',CAREER.skunks||0],['Career double skunks',CAREER.doubleSkunks||0],['Best survival streak',CAREER.survivalBest||0]];
+ rows.forEach(([k,v])=>{const r=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=k;b.textContent=v;r.append(a,b);t.append(r)});
+};
+const _round=round;
+round=async function(){G.phase='pegging';return _round()};
+const _ask=ask;
+ask=function(t){if(G&&G.mode==='speed')return sleep(100);return _ask(t)};
+function ccDailySeed(){const s=new Date().toISOString().slice(0,10);let n=2166136261;for(const ch of s)n=Math.imul(n^ch.charCodeAt(0),16777619);CC_RNG_STATE=n>>>0||1}
+function ccModeUI(){
+ const w=document.createElement('label');w.textContent='Mode ';const s=document.createElement('select');s.id='gameMode';
+ [['classic','Classic'],['practice','Practice'],['speed','Speed · 61 points'],['daily','Daily challenge'],['tournament','Tournament · best of 3'],['survival','Survival']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o)});
+ $('opponent').parentElement.after(w);w.append(s);
+ s.onchange=()=>{CC_MODE=s.value;if(CC_MODE==='tournament')CC_TOUR={wins:0,losses:0};if(CC_MODE==='survival')CC_SURVIVAL=0;say('Mode selected. It applies to the next game.')};
+ const peg=button('Pegging challenge');peg.onclick=peggingChallenge;$('new').after(peg);
+}
+const _game=game;
+game=async function(){
+ const mode=CC_MODE;if(mode==='daily')ccDailySeed();
+ const target=mode==='speed'?61:121;
+ gen++;G={level:+$('level').value,score:[0,0],prev:[0,0],dealer:null,over:false,target,mode,winner:null,phase:'pegging'};
+ $('log').replaceChildren();['cpu','you','mid'].forEach(i=>row(i,[]));board();
+ say(mode==='daily'?'Daily challenge: today’s deal is fixed for all players.':'Cut for deal. Low card deals first, ace is low.');
+ try{
+  await ask('Cut for deal');let a,b;do{const d=deck();a=d[0];b=d[1]}while(a.r===b.r);
+  G.dealer=a.r<b.r?YOU:CPU;row('you',[a]);row('cpu',[b]);board();say((G.dealer?'The computer':'You')+' cut low and deal'+(G.dealer?'s':'')+'.');await ask('Deal');
+  while(!G.over){await round();if(!G.over)G.dealer=1-G.dealer}
+ }catch(e){if(e!==GAME_OVER)throw e}
+ if(mode==='tournament'){
+  if(G.winner===YOU)CC_TOUR.wins++;else CC_TOUR.losses++;
+  if(CC_TOUR.wins>=2||CC_TOUR.losses>=2){await popup('<h2>Tournament complete</h2><p>Series: '+CC_TOUR.wins+'–'+CC_TOUR.losses+'.</p>');CC_TOUR={wins:0,losses:0}}
+  else{say('Tournament standing: '+CC_TOUR.wins+'–'+CC_TOUR.losses);await ask('Next tournament game');return game()}
+ }
+ if(mode==='survival'){
+  if(G.winner===YOU){CC_SURVIVAL++;CAREER.survivalBest=Math.max(CAREER.survivalBest||0,CC_SURVIVAL);saveCareer();say('Survival streak: '+CC_SURVIVAL);await ask('Continue survival');return game()}
+  say('Survival run ended after '+CC_SURVIVAL+' wins.');CC_SURVIVAL=0;
+ }
+};
+function peggingChallenge(){
+ const d=deck(),hands=[d.splice(0,4),d.splice(0,4)],scores=[0,0];let pile=[],total=0,turn=YOU,last=null;
+ $('log').replaceChildren();row('you',hands[0]);row('cpu',hands[1].map(()=>null));table(null,[],0);
+ const finish=async()=>{await popup('<h2>Pegging challenge</h2><p>You '+scores[0]+' · Computer '+scores[1]+'</p><p>'+(scores[0]>scores[1]?'Challenge won.':'Challenge lost.')+'</p>');$('new').onclick=game};
+ const run=async()=>{
+  while((hands[0].length||hands[1].length)&&scores[0]<31&&scores[1]<31){
+   const legal=hands[turn].filter(c=>total+val(c)<=31);
+   if(!legal.length){
+    if(hands[1-turn].some(c=>total+val(c)<=31)){turn=1-turn;continue}
+    if(last!==null)scores[last]++;pile=[];total=0;last=null;turn=1-turn;continue;
+   }
+   const c=turn===YOU?await play(hands[YOU],total):(await sleep(250),cpuPeg(hands[CPU],pile,total));
+   const before=scorePeg(pile).t;hands[turn].splice(hands[turn].indexOf(c),1);pile.push(c);total+=val(c);last=turn;scores[turn]+=Math.max(0,scorePeg(pile).t-before);
+   row('you',hands[0]);row('cpu',hands[1].map(()=>null));table(null,pile,total);log((turn===YOU?'You':'Computer')+' played '+name(c)+'; count '+total+'.');
+   if(total===31){pile=[];total=0;last=null;turn=1-turn}else turn=1-turn;
+  }
+  if(last!==null&&total!==31)scores[last]++;
+  await finish();
+ };
+ run().catch(e=>{console.error(e);say('Pegging challenge error: '+e.message)});
+}
+ccModeUI();$('new').onclick=game;
