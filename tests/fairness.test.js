@@ -19,3 +19,7 @@ test('manual scoring keypad buttons fit their grid without inheriting oversized 
 
 test('unfinished competitive games are persisted and recorded as forfeits',()=>{assert.match(h,/ACTIVE_GAME_KEY='crib-active-game-v1'/);assert.match(h,/function recoverForfeit\(/);assert.match(h,/ST\.forfeits/);assert.match(h,/CAREER\.forfeits/);assert.match(h,/clearActiveGame\(\)/);});
 test('forfeits apply a loss and penalty while practice is exempt',()=>{assert.match(h,/record\.mode==='practice'/);assert.match(h,/CAREER\.xp=Math\.max\(0,\(CAREER\.xp\|\|0\)-25\)/);assert.match(h,/CAREER\.coins=Math\.max\(0,\(CAREER\.coins\|\|0\)-25\)/);assert.match(e,/Fair-play enforcement/);assert.match(e,/Forfeit this unfinished game/);});
+
+test('discard quality grades closeness to the best expected net points',()=>{assert.match(h,/function discardQuality\(opts,chosen\)/);assert.match(h,/100-gap\*10/);assert.match(h,/quality\.toFixed\(1\)\/100/);assert.match(h,/Quality<\/th>/)});
+test('discard quality averages are tracked per hand and per completed game',()=>{assert.match(h,/handScoreTotal/);assert.match(h,/handScoreCount/);assert.match(h,/recordGameHandScore\(\)/);assert.match(h,/gameScoreTotal/);assert.match(h,/gameHandScores/);assert.match(e,/recordGameHandScore\(\);return/)});
+test('statistics replace binary best-discard rate with average quality scores',()=>{assert.match(h,/Average discard quality \/ hand/);assert.match(h,/Average discard quality \/ game/);assert.doesNotMatch(h,/Best discard chosen/)});
