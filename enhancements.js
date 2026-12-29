@@ -51,6 +51,7 @@ function ccModeUI(){
  [['classic','Classic'],['practice','Practice'],['speed','Speed · 61 points'],['daily','Daily challenge'],['tournament','Tournament · best of 3'],['survival','Survival'],['pegging','Pegging challenge']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;s.append(o)});
  $('opponent').parentElement.after(w);w.append(s);
  const modeHelp=document.createElement('p');modeHelp.className='setting-help';w.after(modeHelp);
+ const fairPlay=document.createElement('p');fairPlay.className='setting-help';fairPlay.textContent='Leaving an unfinished competitive game counts as a forfeit: a loss, −25 XP, −25 coins and a reset win streak. Practice games are exempt.';modeHelp.after(fairPlay);
  const modeDescriptions={classic:'Standard two-player cribbage. Play to 121 points using the normal deal, discard, pegging and hand-counting rules.',practice:'Play a normal game without earning career XP, coins or progression rewards. Practise discards, pegging and counting.',speed:'A shorter game to 61 points. The computer pauses less between actions.',daily:'A daily seeded deal. The card sequence is fixed for the calendar day, so players can compare the same deal.',tournament:'A best-of-three series against the computer. First to two game wins takes the series.',survival:'Keep playing consecutive games. Each win extends your streak; a loss ends the run.',pegging:'A standalone mini-game focused only on pegging. Each player gets four cards; play legal cards without exceeding 31 and score pegging combinations. First to 31 pegging points wins, or the higher score wins when cards run out.'};
  const updateModeHelp=()=>{modeHelp.textContent=modeDescriptions[s.value]||''};
  s.onchange=()=>{CC_MODE=s.value;if(CC_MODE==='tournament')CC_TOUR={wins:0,losses:0};if(CC_MODE==='survival')CC_SURVIVAL=0;updateModeHelp();say('Mode selected. It applies to the next game.')};
@@ -61,7 +62,7 @@ const _game=game;
 game=async function(){
  const mode=CC_MODE;if(mode==='daily')ccDailySeed();
  const target=mode==='speed'?61:121;
- gen++;G={level:+$('level').value,score:[0,0],prev:[0,0],dealer:null,over:false,target,mode,winner:null,phase:'pegging'};
+ gen++;G={level:+$('level').value,score:[0,0],prev:[0,0],dealer:null,over:false,target,mode,winner:null,phase:'pegging'};markActiveGame();
  $('log').replaceChildren();['cpu','you','mid'].forEach(i=>row(i,[]));board();
  say(mode==='daily'?'Daily challenge: today’s deal is fixed for all players.':'Cut for deal. Low card deals first, ace is low.');
  try{
@@ -101,6 +102,19 @@ function peggingChallenge(){
  run().catch(e=>{console.error(e);say('Pegging challenge error: '+e.message)});
 }
 ccModeUI();$('new').onclick=game;
+/* Fair-play enforcement: an unfinished competitive game cannot be erased by restarting or reopening the app. */
+document.addEventListener('click',function(event){
+ const target=event.target&&event.target.closest?event.target.closest('#new'):null;if(!target)return;
+ let active=null;try{active=JSON.parse(localStorage.getItem('crib-active-game-v1')||'null')}catch(e){}
+ if(!active||active.mode==='practice'||!G||G.over)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(!confirm('Forfeit this unfinished game? It will count as a loss, cost 25 XP and 25 coins, and reset your win streak.'))return;
+ applyForfeit(active);clearActiveGame();gen++;
+ if(typeof CC_SURVIVAL!=='undefined')CC_SURVIVAL=0;
+ if(typeof CC_TOUR!=='undefined'&&active.mode==='tournament'){CC_TOUR.losses++;if(CC_TOUR.losses>=2)CC_TOUR={wins:0,losses:0}}
+ game();
+},true);
+
 
 /* Additional presentation and practice-mode safeguards. */
 const _summary=summary;
