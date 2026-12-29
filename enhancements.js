@@ -146,5 +146,49 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
  const opponent=$('opponent').parentElement;const opponentHelp=document.createElement('p');opponentHelp.className='setting-help';opponentHelp.textContent='Choose the computer opponent’s name and presentation. Names are cosmetic and do not change card odds or playing strength.';opponent.after(opponentHelp);
  const autoText=[...controls.querySelectorAll('label')].find(x=>x.textContent.includes('Auto-continue'));if(autoText){const p=document.createElement('p');p.className='setting-help';p.textContent='Automatically advances through confirmation pauses between game stages.';autoText.after(p)}
  const motionText=[...controls.querySelectorAll('label')].find(x=>x.textContent.includes('Reduce animations'));if(motionText){const p=document.createElement('p');p.className='setting-help';p.textContent='Disables decorative movement and transitions for a simpler display.';motionText.after(p)}
+ const boardStyle=document.createElement('label');boardStyle.append(document.createTextNode('Scoreboard '));
+ const boardSelect=document.createElement('select');boardSelect.id='scoreboardStyle';
+ [['bar','Progress bar'],['cribbage','Cribbage board']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;boardSelect.append(o)});
+ try{boardSelect.value=localStorage.getItem('crib-scoreboard')||'bar'}catch(e){}
+ boardStyle.append(boardSelect);controls.append(boardStyle);
+ const boardHelp=document.createElement('p');boardHelp.className='setting-help';boardHelp.textContent='Progress bar shows a compact score track. Cribbage board shows a traditional-style pegging path with numbered positions and two pegs per player.';boardStyle.after(boardHelp);
+ boardSelect.onchange=()=>{try{localStorage.setItem('crib-scoreboard',boardSelect.value)}catch(e){}board()};
  const oldGame=game;game=async function(){if(CC_MODE==='pegging'){peggingChallenge();return}return oldGame()};$('new').onclick=game;
+})();
+
+/* Optional traditional-style cribbage board visualization. */
+(function installCribbageBoard(){
+ const css=document.createElement('style');
+ css.textContent=`
+ #board.cribbage-view{padding:10px 12px;border-radius:18px;background:linear-gradient(145deg,#81572f,#bd8b50 48%,#704725);box-shadow:inset 0 2px 5px #f4d39a66,inset 0 -3px 8px #321b0e88}
+ .crib-player{padding:7px 0 9px;border-bottom:1px solid #3c241b66}
+ .crib-player:last-child{border:0}
+ .crib-player-head{display:flex;justify-content:space-between;gap:8px;color:#fff3df;font-weight:800;font-size:14px;margin-bottom:6px;text-shadow:0 1px 2px #321b0e}
+ .crib-track{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:3px 2px;align-items:center;justify-items:center;padding:7px 5px;border-radius:10px;background:linear-gradient(90deg,#58391f,#8a6037 50%,#58391f);box-shadow:inset 0 2px 5px #24150f99}
+ .crib-hole{width:6px;height:6px;border-radius:50%;background:#302014;box-shadow:inset 0 1px 2px #000,0 1px 1px #f4d39a55;position:relative;display:grid;place-items:center}
+ .crib-hole.start:after{content:'S';position:absolute;top:7px;font-size:7px;color:#fff0d5}
+ .crib-peg{position:absolute;width:10px;height:10px;border-radius:50%;border:1.5px solid #f8e7c5;z-index:2;box-shadow:0 1px 3px #160d08}
+ .crib-peg.previous{opacity:.72;transform:translate(-2px,-2px)}
+ .crib-peg.current{transform:translate(2px,2px);width:11px;height:11px}
+ .crib-legend{display:flex;justify-content:space-between;color:#fff1d9;font-size:11px;padding:5px 2px 0}
+ @media(max-width:360px){.crib-track{gap:2px 1px;padding:6px 3px}.crib-hole{width:5px;height:5px}.crib-peg{width:8px;height:8px}.crib-peg.current{width:9px;height:9px}}
+ `;
+ document.head.append(css);
+ const oldBoard=board;
+ board=function(){
+  let style='bar';try{style=localStorage.getItem('crib-scoreboard')||'bar'}catch(e){}
+  if(style!=='cribbage'||!G){oldBoard();return}
+  const target=G.target||121,host=$('board');host.classList.add('cribbage-view');
+  host.innerHTML=[0,1].map(p=>{
+   const position=n=>{const row=Math.floor(n/31),offset=n%31;return {row:row+1,col:row%2===0?offset+1:31-offset}};
+   const holes=Array.from({length:target+1},(_,n)=>{
+    const pos=position(n),pegs=[];
+    if(n===G.prev[p]&&n!==G.score[p])pegs.push('<i class="crib-peg previous" aria-hidden="true"></i>');
+    if(n===G.score[p])pegs.push('<i class="crib-peg current" aria-hidden="true"></i>');
+    return '<span class="crib-hole'+(n===0?' start':'')+'" style="grid-row:'+pos.row+';grid-column:'+pos.col+'" aria-label="Hole '+n+'">'+pegs.join('')+'</span>';
+   }).join('');
+   const color=p?'var(--cpu)':'var(--me)';
+   return '<section class="crib-player"><div class="crib-player-head"><span>'+who[p]+(G.dealer===p?' · Dealer':'')+'</span><span>'+G.score[p]+' / '+target+'</span></div><div class="crib-track" style="--peg-color:'+color+'" aria-label="'+who[p]+' cribbage board, score '+G.score[p]+' of '+target+'">'+holes+'</div><div class="crib-legend"><span>Start</span><span>Finish · '+target+'</span></div></section>';
+  }).join('');
+ };
 })();
