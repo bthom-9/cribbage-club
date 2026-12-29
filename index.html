@@ -196,31 +196,34 @@ function misplay(c,h,pile,total){
 }
 
 /* stats and popups */
-const blank=()=>({w:[0,0,0],l:[0,0,0],hands:0,counted:0,missPeg:0,missShow:0,over:0,plays:0,best:0,lost:0,forfeits:0});
+const blank=()=>({w:[0,0,0],l:[0,0,0],hands:0,counted:0,missPeg:0,missShow:0,over:0,plays:0,best:0,lost:0,forfeits:0,handScoreTotal:0,handScoreCount:0,gameScoreTotal:0,gameScoreGames:0,gameHandScores:[]});
 let ST=blank();try{ST={...ST,...JSON.parse(localStorage.getItem('crib-stats'))};const v=localStorage.getItem('crib-level');if(v)$('level').value=v}catch(e){}
 function save(){try{localStorage.setItem('crib-stats',JSON.stringify(ST))}catch(e){}}
+function discardQuality(opts,chosen){if(!opts||!opts.length||!chosen)return 0;const gap=Math.max(0,opts[0].v-chosen.v);return Math.round(Math.max(0,Math.min(100,100-gap*10))*10)/10}
+function recordGameHandScore(){if(!G||G.handScoreRecorded)return;G.handScoreRecorded=true;const count=G.handQualityCount||0;if(!count)return;const average=G.handQualityTotal/count;ST.gameScoreTotal=(ST.gameScoreTotal||0)+average;ST.gameScoreGames=(ST.gameScoreGames||0)+1;ST.gameHandScores=Array.isArray(ST.gameHandScores)?ST.gameHandScores:[];ST.gameHandScores.unshift({date:new Date().toLocaleDateString(),score:+average.toFixed(1),hands:count,mode:G.mode||'classic'});ST.gameHandScores=ST.gameHandScores.slice(0,20);save()}
 $('level').onchange=()=>{try{localStorage.setItem('crib-level',$('level').value)}catch(e){}say('The new level starts with your next game.')};
 function popup(html,extra){return new Promise(done=>{const d=$('dlg');d.innerHTML=html;const b=button('Continue');b.onclick=()=>d.close();d.append(b);if(extra)d.append(extra);d.onclose=()=>done();d.showModal()})}
 async function summary(){
  const h=G.h;if(!h||h.done)return;h.done=true;
- const i=h.opts.indexOf(h.chose),gap=h.opts[0].v-h.chose.v,good=gap<.1;
- ST.hands++;ST.plays+=h.plays.length;ST.best+=good;ST.lost+=good?0:gap;
+ const i=h.opts.indexOf(h.chose),gap=h.opts[0].v-h.chose.v,good=gap<.1,quality=h.quality??discardQuality(h.opts,h.chose);
+ ST.hands++;ST.plays+=h.plays.length;ST.best+=good;ST.lost+=good?0:gap;ST.handScoreTotal=(ST.handScoreTotal||0)+quality;ST.handScoreCount=(ST.handScoreCount||0)+1;
  CAREER.hands++;if(good)CAREER.perfectDiscards++;CAREER.totalPoints+=h.opts[0].hand;
  checkAchievements();saveCareer();renderCareer();
  if(h.manual){ST.counted++;ST.missPeg+=h.peg;ST.missShow+=h.show;ST.over+=h.over}save();
  const list=a=>a.length?'<ul><li>'+a.join('</li><li>')+'</li></ul>':'<p>None.</p>';
- const tr=(o,k)=>`<tr class="${o===h.chose?'mine':''}"><td>${k+1}. ${o.th.map(name).join(' ')}</td><td>${o.hand.toFixed(1)}</td><td>${o.crib.toFixed(1)}</td><td>${o.v.toFixed(1)}</td></tr>`;
+ const qualityOf=o=>discardQuality(h.opts,o);
+ const tr=(o,k)=>`<tr class="${o===h.chose?'mine':''}"><td>${k+1}. ${o.th.map(name).join(' ')}</td><td>${o.hand.toFixed(1)}</td><td>${o.crib.toFixed(1)}</td><td>${o.v.toFixed(1)}</td><td>${qualityOf(o).toFixed(1)}</td></tr>`;
  let rows=h.opts.map((o,k)=>tr(o,k)).join('');
  await popup(`<h2>Hand review</h2>
- <p><b>${good?'You made the best discard.':`Your discard ranked ${i+1} of 15, about ${gap.toFixed(1)} points behind the best.`}</b></p>
- <table><tr><th>Discard</th><th>Hand</th><th>Crib</th><th>Net</th></tr>${rows}</table>
+ <p><b>Discard quality: ${quality.toFixed(1)}/100.</b> Your choice ranked ${i+1} of 15 and gave up ${gap.toFixed(1)} expected points versus the best discard.</p>
+ <table><tr><th>Discard</th><th>Hand</th><th>Crib</th><th>Net</th><th>Quality</th></tr>${rows}</table>
  <small>Average points. Net ${h.mine?'adds':'subtracts'} the crib because it was ${h.mine?'yours':'the computer’s'}. Crib figures are estimates. Your choice is highlighted.</small>
  <h3>Counting</h3>${h.manual?`<p>Missed in pegging: ${h.peg}. Missed in hand and crib: ${h.show}. Overcounts: ${h.over}.</p>${list(h.notes)}`:'<p>Turn on “I count my points” to track missed points.</p>'}
  <h3>Pegging misplays</h3>${list(h.plays)}`)
 }
 function showStats(){
  const av=(a,b,d=1)=>b?(a/b).toFixed(d):'none yet',w=ST.w.reduce((a,b)=>a+b),l=ST.l.reduce((a,b)=>a+b);
- const r=[['Wins',w],['Losses',l],['Forfeited games',ST.forfeits||0],['Win rate',w+l?Math.round(100*w/(w+l))+'%':'none yet'],...['Easy','Medium','Hard'].map((n,i)=>[n+' wins–losses',ST.w[i]+'–'+ST.l[i]]),['Hands reviewed',ST.hands],['Missed pegging points per hand',av(ST.missPeg,ST.counted)],['Missed hand and crib points per hand',av(ST.missShow,ST.counted)],['Overcounts per hand',av(ST.over,ST.counted)],['Pegging misplays per hand',av(ST.plays,ST.hands)],['Best discard chosen',ST.hands?Math.round(100*ST.best/ST.hands)+'%':'none yet'],['Points given up per discard',av(ST.lost,ST.hands)]];
+ const r=[['Wins',w],['Losses',l],['Forfeited games',ST.forfeits||0],['Win rate',w+l?Math.round(100*w/(w+l))+'%':'none yet'],...['Easy','Medium','Hard'].map((n,i)=>[n+' wins–losses',ST.w[i]+'–'+ST.l[i]]),['Hands reviewed',ST.hands],['Missed pegging points per hand',av(ST.missPeg,ST.counted)],['Missed hand and crib points per hand',av(ST.missShow,ST.counted)],['Overcounts per hand',av(ST.over,ST.counted)],['Pegging misplays per hand',av(ST.plays,ST.hands)],['Average discard quality / hand',ST.handScoreCount?av(ST.handScoreTotal,ST.handScoreCount)+' / 100':'none yet'],['Average discard quality / game',ST.gameScoreGames?av(ST.gameScoreTotal,ST.gameScoreGames)+' / 100':'none yet']];
  const reset=button('Reset stats');reset.onclick=()=>{if(reset.textContent=='Reset stats')reset.textContent='Tap again to erase';else{ST=blank();save();$('dlg').close()}};
  popup('<h2>Your stats</h2><table>'+r.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')+'</table>',reset)
 }
@@ -396,7 +399,7 @@ function careerDialog(){
 $('career').onclick=careerDialog;
 function awardCareerGame(won,margin){
  if(G.careerAwarded)return;G.careerAwarded=true;resetChallengeWindows();
- CAREER.games++;
+ CAREER.games++;recordGameHandScore();
  const earnedXP=20+(won?30:0)+(won&&margin>=31?15:0)+(won&&margin>=61?25:0);
  const earnedCoins=8+(won?15:0)+(won&&margin>=31?8:0);
  CAREER.xp+=earnedXP;CAREER.coins+=earnedCoins;CAREER.season.xp+=earnedXP;
@@ -459,7 +462,9 @@ async function round(){
  board();row('mid',[]);row('cpu',Array(6).fill(null));
  say(`Pick two cards for ${dl?'the computer’s':'your'} crib.`);
  const mine=await pick(hand[0]),opts=analyze(hand[0],dl==YOU,4000),theirs=cpuDiscard(hand[1],dl==CPU),crib=[];
- G.h={opts,chose:opts.find(o=>o.ix.every(i=>mine.includes(i))),mine:dl==YOU,peg:0,show:0,over:0,notes:[],plays:[],manual:false};
+ const chosen=opts.find(o=>o.ix.every(i=>mine.includes(i)));
+ G.h={opts,chose:chosen,quality:discardQuality(opts,chosen),mine:dl==YOU,peg:0,show:0,over:0,notes:[],plays:[],manual:false};
+ G.handQualityTotal=(G.handQualityTotal||0)+G.h.quality;G.handQualityCount=(G.handQualityCount||0)+1;
  [mine,theirs].forEach((ix,p)=>{ix.sort((a,b)=>b-a).forEach(i=>crib.push(...hand[p].splice(i,1)))});crib.sort(bySort);
  row('you',hand[0]);row('cpu',Array(4).fill(null));
  if(nd==YOU){say('Cut the deck for the starter card.');await ask('Cut the deck')}
