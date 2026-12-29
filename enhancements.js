@@ -156,39 +156,18 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
  const oldGame=game;game=async function(){if(CC_MODE==='pegging'){peggingChallenge();return}return oldGame()};$('new').onclick=game;
 })();
 
-/* Classic three-lane cribbage board with a continuous oval track and leapfrog pegs. */
+/* Phone-friendly S-shaped cribbage board with three parallel lanes and leapfrog pegs. */
 (function installCribbageBoard(){
  const css=document.createElement('style');
- css.textContent='#board.cribbage-view{padding:12px 10px 10px;border:1px solid #d7b77f;border-radius:18px;background:linear-gradient(145deg,#f5e5c7,#d8b77f 55%,#f0d9ad);box-shadow:inset 0 1px 4px #fff9,inset 0 -4px 9px #77502b55,0 5px 14px #0003;overflow:hidden}.crib-classic-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#49331f;font-weight:900;font-size:12px;letter-spacing:.09em;margin:0 3px 8px}.crib-classic-scores{display:flex;gap:12px;flex-wrap:wrap;letter-spacing:0;font-size:12px}.crib-classic-score{display:inline-flex;align-items:center;gap:5px}.crib-classic-dot{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid #fff9;box-shadow:0 1px 2px #0005}.crib-classic-svg{display:block;width:100%;height:auto;border-radius:12px;background:linear-gradient(135deg,#e8cf9e,#c49a5f 50%,#e5c994);box-shadow:inset 0 2px 6px #76502d55}.crib-classic-foot{display:flex;justify-content:space-between;gap:8px;color:#49331f;font-size:10px;font-weight:700;padding:7px 3px 0}@media(max-width:360px){#board.cribbage-view{padding:9px 6px}.crib-classic-head{font-size:11px}}';
+ css.textContent='#board.cribbage-view{padding:10px 8px 8px;border:1px solid #d7b77f;border-radius:16px;background:linear-gradient(145deg,#f5e5c7,#d8b77f 55%,#f0d9ad);box-shadow:inset 0 1px 4px #fff9,inset 0 -4px 9px #77502b55,0 5px 14px #0003;overflow:hidden}.crib-classic-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;color:#49331f;font-weight:900;font-size:11px;letter-spacing:.08em;margin:0 2px 7px}.crib-classic-scores{display:flex;gap:10px;flex-wrap:wrap;letter-spacing:0;font-size:12px}.crib-classic-score{display:inline-flex;align-items:center;gap:5px}.crib-classic-dot{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid #fff9;box-shadow:0 1px 2px #0005}.crib-classic-svg{display:block;width:100%;height:auto;border-radius:12px;background:linear-gradient(135deg,#e8cf9e,#c49a5f 50%,#e5c994);box-shadow:inset 0 2px 6px #76502d55}.crib-classic-foot{display:flex;justify-content:space-between;gap:6px;color:#49331f;font-size:9px;font-weight:700;padding:6px 2px 0}@media(max-width:380px){#board.cribbage-view{padding:8px 5px}.crib-classic-head{font-size:10px}.crib-classic-scores{font-size:11px;gap:7px}.crib-classic-foot{font-size:8px}}';
  document.head.append(css);
  const oldBoard=board;
- const roundRectPath=(x,y,w,h,r)=>'M '+(x+r)+' '+y+' H '+(x+w-r)+' A '+r+' '+r+' 0 0 1 '+(x+w)+' '+(y+r)+' V '+(y+h-r)+' A '+r+' '+r+' 0 0 1 '+(x+w-r)+' '+(y+h)+' H '+(x+r)+' A '+r+' '+r+' 0 0 1 '+x+' '+(y+h-r)+' V '+(y+r)+' A '+r+' '+r+' 0 0 1 '+(x+r)+' '+y+' Z';
- const lanePoints=(x,y,w,h,r,count)=>{
-  const seg=[
-   [[x+r,y],[x+w-r,y]],
-   [[x+w-r,y],[x+w,y+r],r,-90,0,x+w-r,y+r],
-   [[x+w,y+r],[x+w,y+h-r]],
-   [[x+w,y+h-r],[x+w-r,y+h],r,0,90,x+w-r,y+h-r],
-   [[x+w-r,y+h],[x+r,y+h]],
-   [[x+r,y+h],[x,y+h-r],r,90,180,x+r,y+h-r],
-   [[x,y+h-r],[x,y+r]],
-   [[x,y+r],[x+r,y],r,180,270,x+r,y+r]
-  ];
-  const lengths=seg.map(s=>s[2]===undefined?Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1]):r*Math.PI/2);
-  const total=lengths.reduce((a,b)=>a+b,0);
-  return Array.from({length:count},(_,n)=>{
-   let d=total*n/count;
-   for(let k=0;k<seg.length;k++){
-    const s=seg[k],len=lengths[k];
-    if(d<=len||k===seg.length-1){
-     if(s[2]===undefined){const t=len?d/len:0;return{x:s[0][0]+(s[1][0]-s[0][0])*t,y:s[0][1]+(s[1][1]-s[0][1])*t}}
-     const a=(s[3]+(s[4]-s[3])*(d/len))*Math.PI/180,cx=s[5],cy=s[6];
-     return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)};
-    }
-    d-=len;
-   }
-   return{x:x+r,y:y};
-  });
+ const sTrackPath=offset=>'M 112 '+(105+offset)+' H 888 C 954 '+(105+offset)+' 954 '+(280+offset)+' 888 '+(280+offset)+' H 112 C 46 '+(280+offset)+' 46 '+(455+offset)+' 112 '+(455+offset)+' H 888';
+ const lanePoints=(d,count)=>{
+  const ns='http://www.w3.org/2000/svg',path=document.createElementNS(ns,'path');
+  path.setAttribute('d',d);
+  const length=path.getTotalLength();
+  return Array.from({length:count},(_,n)=>{const p=path.getPointAtLength(length*n/(count-1));return{x:p.x,y:p.y}});
  };
  board=function(){
   let style='bar';try{style=localStorage.getItem('crib-scoreboard')||'bar'}catch(e){}
@@ -196,22 +175,21 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
   if(style!=='cribbage'||!G){oldBoard();return}
   const target=G.target||121,count=target+1;
   const lanes=[
-   {x:54,y:48,w:892,h:304,r:112,color:'#245a9b'},
-   {x:80,y:72,w:840,h:256,r:91,color:'#f1e8d4'},
-   {x:106,y:96,w:788,h:208,r:70,color:'#b72f35'}
+   {offset:-20,color:'#245a9b'},
+   {offset:0,color:'#f1e8d4'},
+   {offset:20,color:'#b72f35'}
   ];
   const pts=[];
-  let svg='<svg class="crib-classic-svg" viewBox="0 0 1000 400" role="img" aria-label="Traditional three-lane cribbage board. You '+G.score[0]+' points. Computer '+G.score[1]+' points. Both players have two scoring pegs."><defs><linearGradient id="cribWood" x2="0" y2="1"><stop stop-color="#f1dfba"/><stop offset=".5" stop-color="#d4b27a"/><stop offset="1" stop-color="#bd9158"/></linearGradient><filter id="pegShadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="2"/><feOffset dy="2"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="8" y="8" width="984" height="384" rx="28" fill="url(#cribWood)" stroke="#8b6238" stroke-width="8"/>';
+  let svg='<svg class="crib-classic-svg" viewBox="0 0 1000 560" role="img" aria-label="S-shaped three-lane cribbage board. You '+G.score[0]+' points. Computer '+G.score[1]+' points. Both players have two scoring pegs."><defs><linearGradient id="cribWood" x2="0" y2="1"><stop stop-color="#f1dfba"/><stop offset=".5" stop-color="#d4b27a"/><stop offset="1" stop-color="#bd9158"/></linearGradient><filter id="pegShadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="2"/><feOffset dy="2"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="8" y="8" width="984" height="544" rx="26" fill="url(#cribWood)" stroke="#8b6238" stroke-width="8"/>';
   lanes.forEach((lane,li)=>{
-   const p=lanePoints(lane.x,lane.y,lane.w,lane.h,lane.r,count);pts.push(p);
-   const d=roundRectPath(lane.x,lane.y,lane.w,lane.h,lane.r);
-   svg+='<path d="'+d+'" fill="none" stroke="#76502f" stroke-width="31" opacity=".35"/><path d="'+d+'" fill="none" stroke="'+lane.color+'" stroke-width="25" stroke-linejoin="round"/>';
+   const d=sTrackPath(lane.offset),p=lanePoints(d,count);pts.push(p);
+   svg+='<path d="'+d+'" fill="none" stroke="#76502f" stroke-width="43" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/><path d="'+d+'" fill="none" stroke="'+lane.color+'" stroke-width="35" stroke-linecap="round" stroke-linejoin="round"/>';
    p.forEach((q,n)=>{
-    svg+='<circle cx="'+q.x.toFixed(2)+'" cy="'+q.y.toFixed(2)+'" r="5.3" fill="#553a25" stroke="'+(li===1?'#b7a17c':'#d9c39d')+'" stroke-width="1.5"/>';
+    svg+='<circle cx="'+q.x.toFixed(2)+'" cy="'+q.y.toFixed(2)+'" r="5.4" fill="#553a25" stroke="'+(li===1?'#b7a17c':'#d9c39d')+'" stroke-width="1.5"/>';
     if(n%10===0||n===target){
-     const dx=q.x-500,dy=q.y-200,mag=Math.max(1,Math.hypot(dx,dy));
-     const tx=q.x+dx/mag*15,ty=q.y+dy/mag*15+3;
-     svg+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" font-size="9" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="'+(li===1?'#5d4935':'#fff4df')+'">'+n+'</text>';
+     const dx=q.x-500,dy=q.y-280,mag=Math.max(1,Math.hypot(dx,dy));
+     const tx=q.x+dx/mag*23,ty=q.y+dy/mag*23+3;
+     svg+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" font-size="12" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="'+(li===1?'#5d4935':'#fff4df')+'">'+n+'</text>';
     }
    });
   });
@@ -220,12 +198,12 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
    const lane=pts[p===0?0:2],positions=[G.prev[p],G.score[p]];
    positions.forEach((pos,k)=>{
     const n=Math.max(0,Math.min(target,Number(pos)||0)),q=lane[n];
-    const same=positions[0]===positions[1],shift=same?(k===0?-6:6):0,fill=pegColors[p];
-    svg+='<g filter="url(#pegShadow)"><ellipse cx="'+(q.x+shift).toFixed(2)+'" cy="'+(q.y-1).toFixed(2)+'" rx="7.5" ry="9" fill="'+fill+'" stroke="#f7e8c9" stroke-width="1.8"/><ellipse cx="'+(q.x+shift-2).toFixed(2)+'" cy="'+(q.y-4).toFixed(2)+'" rx="2.1" ry="3" fill="#ffffff" opacity=".48"/></g>';
+    const same=positions[0]===positions[1],shift=same?(k===0?-8:8):0,fill=pegColors[p];
+    svg+='<g filter="url(#pegShadow)"><ellipse cx="'+(q.x+shift).toFixed(2)+'" cy="'+(q.y-1).toFixed(2)+'" rx="9" ry="11" fill="'+fill+'" stroke="#f7e8c9" stroke-width="2"/><ellipse cx="'+(q.x+shift-2).toFixed(2)+'" cy="'+(q.y-4).toFixed(2)+'" rx="2.5" ry="3.5" fill="#ffffff" opacity=".48"/></g>';
    });
   }
   svg+='</svg>';
   const key=[0,1].map(p=>'<span class="crib-classic-score"><i class="crib-classic-dot" style="background:'+(p?'#b72f35':'#245a9b')+'"></i>'+who[p]+' · '+G.score[p]+'/'+target+'</span>').join('');
   host.innerHTML='<div class="crib-classic-head"><span>CRIBBAGE BOARD</span><span class="crib-classic-scores">'+key+'</span></div>'+svg+'<div class="crib-classic-foot"><span>Two pegs per player · leapfrog scoring</span><span>START → FINISH</span></div>';
  };
-})();
+})();;
