@@ -111,13 +111,13 @@ summary=async function(){
 const _log=log;
 log=function(message){_log(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+message)};
 $('stats').onclick=showStats;
-let CC_AUTO=false;
+let CC_AUTO=false;try{CC_AUTO=localStorage.getItem('crib-auto-continue')==='1'}catch(e){}
 const autoLabel=document.createElement('label'),auto=document.createElement('input');
 auto.type='checkbox';autoLabel.append(auto,document.createTextNode(' Auto-continue'));$('level').parentElement.after(autoLabel);
-auto.onchange=()=>{CC_AUTO=auto.checked};
+auto.checked=CC_AUTO;auto.onchange=()=>{CC_AUTO=auto.checked;try{localStorage.setItem('crib-auto-continue',CC_AUTO?'1':'0')}catch(e){}};
 const motionLabel=document.createElement('label'),motion=document.createElement('input');
 motion.type='checkbox';motionLabel.append(motion,document.createTextNode(' Reduce animations'));autoLabel.after(motionLabel);
-motion.onchange=()=>document.documentElement.classList.toggle('reduce-motion',motion.checked);
+try{motion.checked=localStorage.getItem('crib-reduce-motion')==='1'}catch(e){}document.documentElement.classList.toggle('reduce-motion',motion.checked);motion.onchange=()=>{document.documentElement.classList.toggle('reduce-motion',motion.checked);try{localStorage.setItem('crib-reduce-motion',motion.checked?'1':'0')}catch(e){}};
 const motionStyle=document.createElement('style');motionStyle.textContent=':root.reduce-motion *{transition:none!important;animation:none!important}';document.head.append(motionStyle);
 const _ask2=ask;
 ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _ask2(message)};
