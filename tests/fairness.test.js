@@ -8,3 +8,5 @@ test('crib cards are sorted by rank and suit before display',()=>assert.match(h,
 test('speed mode displays its actual 61-point target',()=>assert.match(h,/\$\{G\.score\[p\]\} \/ \$\{G\.target\|\|121\}/));
 test('hand review displays all fifteen discard combinations',()=>assert.match(h,/let rows=h\.opts\.map\(\(o,k\)=>tr\(o,k\)\)/));
 test('auto-continue and reduced-motion preferences persist',()=>{assert.match(e,/crib-auto-continue/);assert.match(e,/crib-reduce-motion/)});
+
+test('scoreboard can switch between progress bar and cribbage board',()=>{assert.match(e,/\['cribbage','Cribbage board'\]/);assert.match(e,/crib-scoreboard/);assert.match(e,/function installCribbageBoard\(/);assert.match(e,/crib-track/);assert.match(e,/G\.prev\[p\]/)});
