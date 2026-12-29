@@ -210,7 +210,7 @@ function add(p,n,why){
  if(!n||G.over)return;G.prev[p]=G.score[p];G.score[p]=Math.min(G.target||121,G.score[p]+n);board();log(`${who[p]}: +${n} (${why})`);
  if(G.score[p]>=(G.target||121)){G.over=true;G.winner=p;const l=G.score[1-p];(p?ST.l:ST.w)[G.level]++;save();
  if(p===YOU)awardCareerGame(true,121-l);else awardCareerGame(false,0);
- say(`${p?'The computer wins':'You win'} ${121}–${l}${l<61?', a double skunk':l<91?', a skunk':''}.`);$('act').replaceChildren()}
+ say(`${p?'The computer wins':'You win'} ${G.target||121}–${l}${l<61?', a double skunk':l<91?', a skunk':''}.`);$('act').replaceChildren()}
 }
 async function halt(){if(G.over){await summary();throw GAME_OVER}}
 async function claim(n,why,label,key='peg'){
