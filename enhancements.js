@@ -25,7 +25,7 @@ cpuPeg=function(h,pile,total){
  return legal.map(c=>[evaluate(c),c]).sort((a,b)=>b[0]-a[0])[0][1];
 };
 const _awardCareerGame=awardCareerGame;
-awardCareerGame=function(won,margin){if(G&&G.mode==='practice')return;return _awardCareerGame(won,margin)};
+awardCareerGame=function(won,margin){if(G&&G.mode==='practice'){recordGameHandScore();return}return _awardCareerGame(won,margin)};
 const _add=add;
 add=function(p,n,why){
  if(!G||!n||G.over)return;
@@ -40,6 +40,8 @@ showStats=function(){
  _showStats();const t=$('dlg').querySelector('table');if(!t)return;
  const rows=[['Your pegging points',ST.pointsPeg||0],['Your hand points',ST.pointsHand||0],['Your crib points',ST.pointsCrib||0],['Average pegging points / hand',ST.hands?((ST.pointsPeg||0)/ST.hands).toFixed(1):'none yet'],['Average hand points / hand',ST.hands?((ST.pointsHand||0)/ST.hands).toFixed(1):'none yet'],['Average crib points / hand',ST.hands?((ST.pointsCrib||0)/ST.hands).toFixed(1):'none yet'],['Career skunks',CAREER.skunks||0],['Career double skunks',CAREER.doubleSkunks||0],['Best survival streak',CAREER.survivalBest||0]];
  rows.forEach(([k,v])=>{const r=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=k;b.textContent=v;r.append(a,b);t.append(r)});
+ const history=Array.isArray(ST.gameHandScores)?ST.gameHandScores:[];
+ if(history.length){const heading=document.createElement('tr'),cell=document.createElement('th');cell.colSpan=2;cell.textContent='Recent game discard-quality averages';heading.append(cell);t.append(heading);history.forEach(g=>{const r=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=`${g.date} · ${g.mode} · ${g.hands} hands`;b.textContent=`${Number(g.score).toFixed(1)}/100`;r.append(a,b);t.append(r)})}
 };
 const _round=round;
 round=async function(){G.phase='pegging';return _round()};
