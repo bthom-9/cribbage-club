@@ -10,3 +10,7 @@ test('hand review displays all fifteen discard combinations',()=>assert.match(h,
 test('auto-continue and reduced-motion preferences persist',()=>{assert.match(e,/crib-auto-continue/);assert.match(e,/crib-reduce-motion/)});
 
 test('scoreboard can switch between progress bar and cribbage board',()=>{assert.match(e,/\['cribbage','Cribbage board'\]/);assert.match(e,/crib-scoreboard/);assert.match(e,/function installCribbageBoard\(/);assert.match(e,/crib-track/);assert.match(e,/G\.prev\[p\]/)});
+
+test('cribbage board is one shared board with interleaved player tracks',()=>{assert.match(e,/crib-board-grid/);assert.match(e,/gridRow=segment\*2\+p\+1/);assert.match(e,/gridColumn=segment%2===0\?offset\+1:31-offset/);assert.match(e,/Shared cribbage board/);});
+test('cribbage board always renders two pegs per player, including the starting hole',()=>{assert.match(e,/if\(n===G\.prev\[p\]\)pegs\.push/);assert.match(e,/if\(n===G\.score\[p\]\)pegs\.push/);assert.match(e,/same-position/);assert.match(e,/Two pegs per player/);});
+test('premium responsive button and card styling is included',()=>{assert.match(h,/Premium table and control polish/);assert.match(h,/:focus-visible/);assert.match(h,/button\.card:hover/);});
