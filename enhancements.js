@@ -32,7 +32,8 @@ add=function(p,n,why){
  let claim=n,missed=0;
  if(p===CPU&&G.level<2&&randAI(1000)<(G.level===0?280:80)){claim=0;missed=n}
  if(p===YOU&&G.phase){if(G.phase==='pegging')ST.pointsPeg=(ST.pointsPeg||0)+n;if(G.phase==='hand')ST.pointsHand=(ST.pointsHand||0)+n;if(G.phase==='crib')ST.pointsCrib=(ST.pointsCrib||0)+n}
- if(missed)log('Computer missed '+missed+' available points.');\n _add(p,claim,missed?why+' (computer missed '+missed+')':why);
+ if(missed)log('Computer missed '+missed+' available points.');
+ _add(p,claim,missed?why+' (computer missed '+missed+')':why);
 };
 const _showStats=showStats;
 showStats=function(){
