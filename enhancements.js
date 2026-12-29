@@ -146,5 +146,5 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
  const opponent=$('opponent').parentElement;const opponentHelp=document.createElement('p');opponentHelp.className='setting-help';opponentHelp.textContent='Choose the computer opponent’s name and presentation. Names are cosmetic and do not change card odds or playing strength.';opponent.after(opponentHelp);
  const autoText=[...controls.querySelectorAll('label')].find(x=>x.textContent.includes('Auto-continue'));if(autoText){const p=document.createElement('p');p.className='setting-help';p.textContent='Automatically advances through confirmation pauses between game stages.';autoText.after(p)}
  const motionText=[...controls.querySelectorAll('label')].find(x=>x.textContent.includes('Reduce animations'));if(motionText){const p=document.createElement('p');p.className='setting-help';p.textContent='Disables decorative movement and transitions for a simpler display.';motionText.after(p)}
- const oldGame=game;game=async function(){if(CC_MODE==='pegging'){peggingChallenge();return}return oldGame()};
+ const oldGame=game;game=async function(){if(CC_MODE==='pegging'){peggingChallenge();return}return oldGame()};$('new').onclick=game;
 })();
