@@ -171,7 +171,7 @@ async function summary(){
  if(h.manual){ST.counted++;ST.missPeg+=h.peg;ST.missShow+=h.show;ST.over+=h.over}save();
  const list=a=>a.length?'<ul><li>'+a.join('</li><li>')+'</li></ul>':'<p>None.</p>';
  const tr=(o,k)=>`<tr class="${o===h.chose?'mine':''}"><td>${k+1}. ${o.th.map(name).join(' ')}</td><td>${o.hand.toFixed(1)}</td><td>${o.crib.toFixed(1)}</td><td>${o.v.toFixed(1)}</td></tr>`;
- let rows=h.opts.slice(0,5).map(tr).join('');if(i>4)rows+=tr(h.chose,i);
+ let rows=h.opts.map((o,k)=>tr(o,k)).join('');
  await popup(`<h2>Hand review</h2>
  <p><b>${good?'You made the best discard.':`Your discard ranked ${i+1} of 15, about ${gap.toFixed(1)} points behind the best.`}</b></p>
  <table><tr><th>Discard</th><th>Hand</th><th>Crib</th><th>Net</th></tr>${rows}</table>
@@ -200,7 +200,7 @@ function table(cut,pile,total){
 function say(t){$('msg').textContent=t}
 function log(t){const d=document.createElement('div');d.textContent=t;$('log').prepend(d)}
 function board(){$('board').innerHTML=[0,1].map(p=>{const col=p?'var(--cpu)':'var(--me)',peg=(n,c)=>`<i class="peg ${c}" style="background:${col};left:${100*n/(G.target||121)}%"></i>`;
- return `<div class="lane"><span>${who[p]}${G.dealer===p?' (dealer)':''}</span><span>${G.score[p]} / 121</span></div><div class="track">${peg(G.prev[p],'back')}${peg(G.score[p],'')}</div>`}).join('')}
+ return `<div class="lane"><span>${who[p]}${G.dealer===p?' (dealer)':''}</span><span>${G.score[p]} / ${G.target||121}</span></div><div class="track">${peg(G.prev[p],'back')}${peg(G.score[p],'')}</div>`}).join('')}
 const sleep=ms=>{const g=gen;return new Promise(r=>setTimeout(()=>g==gen&&r(),ms))};
 function button(t){const b=document.createElement('button');b.className='btn';b.textContent=t;return b}
 function ask(t){return new Promise(r=>{const b=button(t);b.onclick=()=>{$('act').replaceChildren();r()};$('act').replaceChildren(b)})}
@@ -401,7 +401,7 @@ async function round(){
  say(`Pick two cards for ${dl?'the computer’s':'your'} crib.`);
  const mine=await pick(hand[0]),opts=analyze(hand[0],dl==YOU,4000),theirs=cpuDiscard(hand[1],dl==CPU),crib=[];
  G.h={opts,chose:opts.find(o=>o.ix.every(i=>mine.includes(i))),mine:dl==YOU,peg:0,show:0,over:0,notes:[],plays:[],manual:false};
- [mine,theirs].forEach((ix,p)=>{ix.sort((a,b)=>b-a).forEach(i=>crib.push(...hand[p].splice(i,1)))});
+ [mine,theirs].forEach((ix,p)=>{ix.sort((a,b)=>b-a).forEach(i=>crib.push(...hand[p].splice(i,1)))});crib.sort(bySort);
  row('you',hand[0]);row('cpu',Array(4).fill(null));
  if(nd==YOU){say('Cut the deck for the starter card.');await ask('Cut the deck')}
  const cut=d[4+rand(d.length-8)];table(cut);
