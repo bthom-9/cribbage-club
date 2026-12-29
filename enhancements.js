@@ -177,7 +177,7 @@ ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _
   const lengths=seg.map(s=>s[2]===undefined?Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1]):r*Math.PI/2);
   const total=lengths.reduce((a,b)=>a+b,0);
   return Array.from({length:count},(_,n)=>{
-   let d=total*n/(count-1);
+   let d=total*n/count;
    for(let k=0;k<seg.length;k++){
     const s=seg[k],len=lengths[k];
     if(d<=len||k===seg.length-1){
