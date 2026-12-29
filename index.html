@@ -199,7 +199,7 @@ function table(cut,pile,total){
 }
 function say(t){$('msg').textContent=t}
 function log(t){const d=document.createElement('div');d.textContent=t;$('log').prepend(d)}
-function board(){$('board').innerHTML=[0,1].map(p=>{const col=p?'var(--cpu)':'var(--me)',peg=(n,c)=>`<i class="peg ${c}" style="background:${col};left:${n/1.21}%"></i>`;
+function board(){$('board').innerHTML=[0,1].map(p=>{const col=p?'var(--cpu)':'var(--me)',peg=(n,c)=>`<i class="peg ${c}" style="background:${col};left:${100*n/(G.target||121)}%"></i>`;
  return `<div class="lane"><span>${who[p]}${G.dealer===p?' (dealer)':''}</span><span>${G.score[p]} / 121</span></div><div class="track">${peg(G.prev[p],'back')}${peg(G.score[p],'')}</div>`}).join('')}
 const sleep=ms=>{const g=gen;return new Promise(r=>setTimeout(()=>g==gen&&r(),ms))};
 function button(t){const b=document.createElement('button');b.className='btn';b.textContent=t;return b}
@@ -207,12 +207,12 @@ function ask(t){return new Promise(r=>{const b=button(t);b.onclick=()=>{$('act')
 
 /* points */
 function add(p,n,why){
- if(!n||G.over)return;G.prev[p]=G.score[p];G.score[p]=Math.min(121,G.score[p]+n);board();log(`${who[p]}: +${n} (${why})`);
- if(G.score[p]>=121){G.over=true;const l=G.score[1-p];(p?ST.l:ST.w)[G.level]++;save();
+ if(!n||G.over)return;G.prev[p]=G.score[p];G.score[p]=Math.min(G.target||121,G.score[p]+n);board();log(`${who[p]}: +${n} (${why})`);
+ if(G.score[p]>=(G.target||121)){G.over=true;G.winner=p;const l=G.score[1-p];(p?ST.l:ST.w)[G.level]++;save();
  if(p===YOU)awardCareerGame(true,121-l);else awardCareerGame(false,0);
  say(`${p?'The computer wins':'You win'} ${121}–${l}${l<61?', a double skunk':l<91?', a skunk':''}.`);$('act').replaceChildren()}
 }
-async function halt(){if(G.over){await summary();await new Promise(()=>{})}}
+async function halt(){if(G.over){await summary();throw GAME_OVER}}
 async function claim(n,why,label,key='peg'){
  if($('manual').checked){
   G.h.manual=true;let first=true;
@@ -413,7 +413,7 @@ async function round(){
   table(cut,pile,total);
   let c;
   if(turn==YOU){say('Your play.');c=await play(left[0],total);const m=misplay(c,left[0],pile,total);if(m)G.h.plays.push(m)}
-  else{say('Computer is playing.');await sleep(900);c=cpuPeg(left[1],pile,total)}
+  else{say('Computer is playing.');await sleep(G.mode==='speed'?160:900);c=cpuPeg(left[1],pile,total)}
   left[turn].splice(left[turn].indexOf(c),1);pile.push(c);total+=val(c);
   row('you',left[0]);row('cpu',left[1].map(()=>null));
   table(cut,pile,total);
@@ -428,7 +428,7 @@ async function round(){
   else{log(`${who[1-turn]}: go`);if(turn==CPU){say('You say “go”. The computer keeps playing.');await sleep(900)}}
  }
 
- for(const[p,h,isCrib]of[[nd,hand[nd],false],[dl,hand[dl],false],[dl,crib,true]]){
+ for(const[p,h,isCrib]of[[nd,hand[nd],false],[dl,hand[dl],false],[dl,crib,true]]){G.phase=isCrib?'crib':'hand';
   const label=`${p?'Computer’s':'Your'} ${isCrib?'crib':'hand'}`;
   row('cpu',p?h:[]);row('you',p?[]:h);table(cut);
   const r=scoreHand(h,cut,isCrib);
@@ -443,11 +443,12 @@ async function game(){
  say('Cut for deal. Low card deals first, ace is low.');await ask('Cut for deal');
  let a,b;do{const d=deck();a=d[0];b=d[1]}while(a.r==b.r);
  G.dealer=a.r<b.r?YOU:CPU;row('you',[a]);row('cpu',[b]);board();say(`${G.dealer?'The computer':'You'} cut low and deal${G.dealer?'s':''}.`);await ask('Deal');
- while(true){await round();G.dealer=1-G.dealer}
+ try{while(!G.over){await round();if(!G.over)G.dealer=1-G.dealer}}catch(e){if(e!==GAME_OVER)throw e}
 }
 $('new').onclick=game;
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 game();
 </script>
+<script src="./enhancements.js"></script>
 </body>
 </html>
