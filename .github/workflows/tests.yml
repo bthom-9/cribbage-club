@@ -13,3 +13,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          node --check enhancements.js
+          node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const m=h.match(/<script>([\\s\\S]*?)<\\/script>/);if(!m)throw new Error('Inline game script not found');fs.writeFileSync('/tmp/cribbage-inline.js',m[1]);"
+          node --check /tmp/cribbage-inline.js
