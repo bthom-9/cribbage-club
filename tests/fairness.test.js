@@ -14,3 +14,5 @@ test('scoreboard can switch between progress bar and cribbage board',()=>{assert
 test('cribbage board uses a traditional three-lane continuous oval track',()=>{assert.match(e,/Classic three-lane cribbage board/);assert.match(e,/crib-classic-svg/);assert.match(e,/lanePoints/);assert.match(e,/roundRectPath/);assert.match(e,/START → FINISH/);});
 test('cribbage board keeps two leapfrog pegs per player on separate coloured lanes',()=>{assert.match(e,/positions=\[G\.prev\[p\],G\.score\[p\]\]/);assert.match(e,/pegColors=\['#1c4d8a','#a82028'\]/);assert.match(e,/Two pegs per player · leapfrog scoring/);assert.match(e,/same\?\(k===0\?-6:6\):0/);});
 test('premium responsive button and card styling is included',()=>{assert.match(h,/Premium table and control polish/);assert.match(h,/:focus-visible/);assert.match(h,/button\.card:hover/);});
+
+test('manual scoring keypad buttons fit their grid without inheriting oversized action-button widths',()=>{assert.match(h,/\.pad \.btn\{font-size:20px/);assert.match(h,/#act \.pad \.btn\{width:100%;min-width:0;max-width:100%/);assert.match(h,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);});
