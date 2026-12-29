@@ -96,3 +96,22 @@ function peggingChallenge(){
  run().catch(e=>{console.error(e);say('Pegging challenge error: '+e.message)});
 }
 ccModeUI();$('new').onclick=game;
+
+/* Additional presentation and practice-mode safeguards. */
+const _summary=summary;
+summary=async function(){
+ if(G&&G.mode==='practice'){const saved={...CAREER};await _summary();CAREER=saved;saveCareer();renderCareer();return}
+ return _summary();
+};
+const _log=log;
+log=function(message){_log(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+message)};
+$('stats').onclick=showStats;
+let CC_AUTO=false;
+const autoLabel=document.createElement('label'),auto=document.createElement('input');
+auto.type='checkbox';autoLabel.append(auto,document.createTextNode(' Auto-continue'));$('level').parentElement.after(autoLabel);
+auto.onchange=()=>{CC_AUTO=auto.checked};
+const motionLabel=document.createElement('label'),motion=document.createElement('input');
+motion.type='checkbox';motionLabel.append(motion,document.createTextNode(' Reduce animations'));autoLabel.after(motionLabel);
+motion.onchange=()=>document.documentElement.classList.toggle('reduce-motion',motion.checked);
+const _ask2=ask;
+ask=function(message){if(CC_AUTO||G&&G.mode==='speed')return sleep(120);return _ask2(message)};
